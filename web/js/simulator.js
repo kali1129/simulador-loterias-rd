@@ -1,4 +1,4 @@
-/** Simulador de presupuesto — sesión interactiva, reinicio de saldo, contabilidad acumulada. */
+/** Simulador de presupuesto — copy y UI orientados al usuario (sin cambiar lógica de negocio). */
 
 const CONFIG_KEY = 'superkino_sim_config';
 const SESSION_KEY = 'superkino_sim_session';
@@ -114,7 +114,7 @@ class SimulatorPanel {
       if (e.target.checked) {
         if (!this._session) {
           e.target.checked = false;
-          this._showMsg('Inicia una sesión antes de usar avance automático.');
+          this._showMsg('Primero pulsa «Empezar simulación» para usar el avance automático.');
           return;
         }
         this._maybeStartAutoplay();
@@ -176,15 +176,20 @@ class SimulatorPanel {
     if (!wrap) return;
     const selected = new Set(this._savedStrategyIds);
     wrap.innerHTML = strategyCatalog
-      .map(
-        (s) => `
-        <label class="sim-strategy-chip">
+      .map((s) => {
+        const tip = s.desc ? ` title="${s.desc.replace(/"/g, '&quot;')}"` : '';
+        const sub = s.desc
+          ? `<span class="sim-strategy-chip__desc">${s.desc}</span>`
+          : '';
+        return `
+        <label class="sim-strategy-chip"${tip}>
           <input type="checkbox" name="sim-strategy" value="${s.id}" ${
             selected.has(s.id) ? 'checked' : ''
           } />
-          <span>${s.name}</span>
-        </label>`,
-      )
+          <span class="sim-strategy-chip__name">${s.name}</span>
+          ${sub}
+        </label>`;
+      })
       .join('');
   }
 
@@ -197,8 +202,8 @@ class SimulatorPanel {
     const hint = document.getElementById('sim-share-hint');
     if (!hint) return;
     hint.textContent = share
-      ? 'ON: un solo saldo; cada sorteo cuesta N × RD$25 (N = estrategias activas).'
-      : 'OFF: RD$ inicial por estrategia; cada una juega si tiene ≥ RD$25.';
+      ? 'Todas comparten el mismo saldo. En cada sorteo pagas RD$25 por cada estrategia activa.'
+      : 'Cada estrategia tiene su propio saldo. Solo juega la que tenga al menos RD$25.';
   }
 
   _readForm() {
@@ -226,7 +231,7 @@ class SimulatorPanel {
   async _startSession() {
     const form = this._readForm();
     if (!form.strategy_ids.length) {
-      this._showMsg('Selecciona al menos una estrategia.');
+      this._showMsg('Marca al menos una forma de jugar en la lista.');
       return;
     }
     if (!this._validateCredits(form)) return;
@@ -247,9 +252,11 @@ class SimulatorPanel {
       this._session.current_period.started_draw_index = bounds.first_play_index;
       saveSession(this._session);
       this._renderSession();
-      this._showMsg(`Sesión iniciada · sorteo ${bounds.first_play_index} de ${bounds.last_play_index}`);
+      this._showMsg(
+        `¡Listo! Empezamos en el sorteo ${bounds.first_play_index} de ${bounds.last_play_index} del historial.`,
+      );
     } catch (err) {
-      this._showMsg(err.message, true);
+      this._showMsg(this._friendlyApiError(err), true);
     }
   }
 
@@ -295,7 +302,7 @@ class SimulatorPanel {
     const min = this._minCreditsRequired(form);
     if (form.initial_credits_rd < min) {
       this._showMsg(
-        `Créditos iniciales ≥ RD$${min} (${form.strategy_ids.length} estrategia(s) × RD$${TICKET_RD}).`,
+        `Necesitas al menos RD$${min} de dinero de prueba (${form.strategy_ids.length} forma(s) de jugar × RD$${TICKET_RD} por sorteo).`,
         true,
       );
       return false;
@@ -314,7 +321,7 @@ class SimulatorPanel {
 
   _resetBalance(resetKind) {
     if (!this._session) {
-      this._showMsg('Inicia una sesión primero.');
+      this._showMsg('Primero pulsa «Empezar simulación».');
       return;
     }
     this._stopAutoplay();
@@ -329,8 +336,8 @@ class SimulatorPanel {
     this._renderSession();
     const label =
       resetKind === 'rewind'
-        ? 'Saldo reiniciado y cursor al inicio del histórico. Totales de sesión conservados.'
-        : 'Saldo reiniciado. Sigues en el mismo punto del histórico. Totales de sesión conservados.';
+        ? 'Dinero de prueba restaurado y volviste al primer sorteo. Los totales de toda la sesión se mantienen.'
+        : 'Dinero de prueba restaurado. Sigues en el mismo sorteo del historial. Los totales de la sesión se mantienen.';
     this._showMsg(label);
   }
 
@@ -338,7 +345,7 @@ class SimulatorPanel {
     if (
       this._session &&
       !window.confirm(
-        '¿Nueva sesión? Se borrarán totales acumulados, periodos y ledger. La configuración del formulario se mantiene.',
+        '¿Empezar de cero? Se borrarán todos los totales, tramos y el listado de sorteos. Los ajustes de la izquierda se quedan igual.',
       )
     ) {
       return;
@@ -347,7 +354,7 @@ class SimulatorPanel {
     this._session = null;
     localStorage.removeItem(SESSION_KEY);
     this._renderSession();
-    this._showMsg('Sesión borrada. Pulsa «Iniciar sesión» para empezar de nuevo.');
+    this._showMsg('Simulación borrada. Cuando quieras, pulsa «Empezar simulación» otra vez.');
   }
 
   _currentBalance() {
@@ -359,12 +366,12 @@ class SimulatorPanel {
 
   async _advanceDraw(fromAutoplay = false) {
     if (!this._session) {
-      if (!fromAutoplay) this._showMsg('Inicia una sesión primero.');
+      if (!fromAutoplay) this._showMsg('Primero pulsa «Empezar simulación».');
       return false;
     }
     const { config, draw_index, bounds } = this._session;
     if (draw_index > bounds.last_play_index) {
-      if (!fromAutoplay) this._showMsg('Fin del histórico LEIDSA en esta ventana.');
+      if (!fromAutoplay) this._showMsg('Llegaste al final del historial disponible en esta simulación.');
       return false;
     }
     try {
@@ -388,7 +395,7 @@ class SimulatorPanel {
         if (!fromAutoplay) {
           this._showMsg(
             step.stopped_reason
-              ? `No se jugó: ${step.stopped_reason}`
+              ? `No hubo jugada: ${this._friendlyStopReason(step.stopped_reason)}`
               : 'No se pudo jugar este sorteo.',
             true,
           );
@@ -408,11 +415,13 @@ class SimulatorPanel {
       saveSession(this._session);
       this._renderSession();
       if (step.stopped_reason && !fromAutoplay) {
-        this._showMsg(`Sorteo registrado. Siguiente bloqueado: ${step.stopped_reason}`);
+        this._showMsg(
+          `Sorteo guardado. No puedes seguir: ${this._friendlyStopReason(step.stopped_reason)}`,
+        );
       }
       return step.can_continue;
     } catch (err) {
-      if (!fromAutoplay) this._showMsg(err.message, true);
+      if (!fromAutoplay) this._showMsg(this._friendlyApiError(err), true);
       this._stopAutoplay();
       return false;
     }
@@ -433,7 +442,8 @@ class SimulatorPanel {
   _maybeStartAutoplay() {
     const ap = document.getElementById('sim-autoplay');
     if (!ap?.checked || autoplayTimer != null) return;
-    const ms = Number(document.getElementById('sim-autoplay-ms')?.value || DEFAULT_AUTOPLAY_MS);
+    const sec = Number(document.getElementById('sim-autoplay-sec')?.value || 1.5);
+    const ms = Math.round(Math.max(0.5, sec) * 1000);
     const stopBtn = document.getElementById('btn-sim-autoplay-stop');
     if (stopBtn) stopBtn.disabled = false;
     autoplayTimer = setInterval(() => this._runAutoplayLoop(), Math.max(400, ms));
@@ -448,14 +458,14 @@ class SimulatorPanel {
   async _runAll() {
     const form = this._readForm();
     if (!form.strategy_ids.length) {
-      this._showMsg('Selecciona al menos una estrategia.');
+      this._showMsg('Marca al menos una forma de jugar en la lista.');
       return;
     }
     this._stopAutoplay();
     saveConfig(form);
     const btn = document.getElementById('btn-simulator-run');
     if (btn) btn.disabled = true;
-    this._showMsg('Ejecutando replay completo…');
+    this._showMsg('Recorriendo todos los sorteos… puede tardar un momento.');
     try {
       if (!this._validateCredits(form)) return;
       if (this._session) {
@@ -482,9 +492,9 @@ class SimulatorPanel {
       }
       this._lastExport = { session: this._session, mode: 'run_all' };
       document.getElementById('btn-simulator-export')?.removeAttribute('disabled');
-      this._showMsg('Replay completo. Revisa totales de sesión abajo.');
+      this._showMsg('Terminó el recorrido completo. Revisa los números en las tarjetas de abajo.');
     } catch (err) {
-      this._showMsg(err.message, true);
+      this._showMsg(this._friendlyApiError(err), true);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -494,13 +504,47 @@ class SimulatorPanel {
     return Number(n ?? 0).toLocaleString('es-DO');
   }
 
+  _friendlyStopReason(reason) {
+    const map = {
+      insufficient_balance: 'no alcanza el dinero para la siguiente jugada',
+      stop_on_broke: 'se activó la opción de parar cuando no hay saldo',
+      end_of_history: 'no hay más sorteos en el historial',
+    };
+    return map[reason] || reason;
+  }
+
+  _friendlyApiError(err) {
+    const msg = err?.message || String(err);
+    if (/database unavailable/i.test(msg)) {
+      return 'No podemos cargar el historial de sorteos en este momento. Revisa que la base de datos esté encendida (abajo del todo suele decir «DB: down»).';
+    }
+    if (/need at least/i.test(msg)) {
+      return 'Faltan sorteos históricos en la base de datos. Sincroniza LEIDSA primero desde el servidor.';
+    }
+    return msg;
+  }
+
+  _metricCard(label, value, valueClass = '', cardClass = '') {
+    const strongCls = valueClass ? ` class="${valueClass}"` : '';
+    const cardCls = cardClass ? ` ${cardClass}` : '';
+    return `<div class="sim-metric-card${cardCls}"><span>${label}</span><strong${strongCls}>${value}</strong></div>`;
+  }
+
   _renderSession() {
     const sessionPanel = document.getElementById('sim-session-panel');
+    const welcome = document.getElementById('sim-welcome');
     if (sessionPanel) sessionPanel.hidden = !this._session;
+    if (welcome) welcome.hidden = !!this._session;
 
     if (!this._session) {
       const cards = document.getElementById('sim-metric-cards');
       if (cards) cards.innerHTML = '';
+      ['sim-periods-wrap', 'sim-per-strategy-wrap', 'sim-ledger-wrap'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+      const summary = document.getElementById('sim-result-summary');
+      if (summary) summary.hidden = true;
       return;
     }
 
@@ -517,40 +561,54 @@ class SimulatorPanel {
       const periodCls = periodNet >= 0 ? 'strategy-net--pos' : 'strategy-net--neg';
       const cfg = this._session.config;
       const costPerDraw = cfg.share_bankroll
-        ? `${cfg.strategy_ids.length}×RD$${TICKET_RD}`
-        : `RD$${TICKET_RD}/estrategia activa`;
+        ? `RD$${this._fmt(cfg.strategy_ids.length * TICKET_RD)} (${cfg.strategy_ids.length} jugadas)`
+        : `RD$${TICKET_RD} por estrategia con saldo`;
       const gainedCard =
         life.total_gained_rd > 0
-          ? `<div class="sim-metric-card"><span>Ganado (equiv.)</span><strong class="strategy-net--pos">RD$${this._fmt(life.total_gained_rd)}</strong></div>`
+          ? this._metricCard(
+              'Ganancias en tramos positivos',
+              `RD$${this._fmt(life.total_gained_rd)}`,
+              'strategy-net--pos',
+            )
           : '';
       const lostCard =
         life.total_lost_rd > 0
-          ? `<div class="sim-metric-card"><span>Perdido (equiv.)</span><strong class="strategy-net--neg">RD$${this._fmt(life.total_lost_rd)}</strong></div>`
+          ? this._metricCard(
+              'Pérdidas en tramos negativos',
+              `RD$${this._fmt(life.total_lost_rd)}`,
+              'strategy-net--neg',
+            )
           : '';
+      const beforePrize =
+        life.cost_before_first_prize_rd != null
+          ? `RD$${this._fmt(life.cost_before_first_prize_rd)}`
+          : 'Aún sin premio';
       cards.innerHTML = `
-        <div class="sim-metric-card sim-metric-card--section"><span>Periodo · saldo</span><strong>RD$${this._fmt(bal)}</strong></div>
-        <div class="sim-metric-card"><span>Periodo · gasto</span><strong>RD$${this._fmt(period.cost_rd)}</strong></div>
-        <div class="sim-metric-card"><span>Periodo · premios</span><strong>RD$${this._fmt(period.prizes_rd)}</strong></div>
-        <div class="sim-metric-card"><span>Periodo · neto</span><strong class="${periodCls}">RD$${this._fmt(periodNet)}</strong></div>
-        <div class="sim-metric-card"><span>Coste por sorteo</span><strong>${costPerDraw}</strong></div>
-        <div class="sim-metric-card sim-metric-card--section"><span>Sesión · gasto total</span><strong>RD$${this._fmt(life.total_cost_rd)}</strong></div>
-        <div class="sim-metric-card"><span>Sesión · premios total</span><strong>RD$${this._fmt(life.total_prizes_rd)}</strong></div>
-        <div class="sim-metric-card"><span>Sesión · neto</span><strong class="${netCls}">RD$${this._fmt(life.net_profit_rd)}</strong></div>
+        <p class="sim-metrics__group">En este tramo (desde el último reinicio de dinero)</p>
+        ${this._metricCard('Te queda ahora', `RD$${this._fmt(bal)}`, '', 'sim-metric-card--hero')}
+        ${this._metricCard('Gastaste', `RD$${this._fmt(period.cost_rd)}`)}
+        ${this._metricCard('Ganaste', `RD$${this._fmt(period.prizes_rd)}`)}
+        ${this._metricCard('Resultado del tramo', `RD$${this._fmt(periodNet)}`, periodCls)}
+        ${this._metricCard('Gasto por sorteo', costPerDraw)}
+        <p class="sim-metrics__group">En toda la simulación (desde que empezaste)</p>
+        ${this._metricCard('Gastaste en total', `RD$${this._fmt(life.total_cost_rd)}`)}
+        ${this._metricCard('Ganaste en total', `RD$${this._fmt(life.total_prizes_rd)}`)}
+        ${this._metricCard('Resultado total', `RD$${this._fmt(life.net_profit_rd)}`, netCls)}
         ${gainedCard}
         ${lostCard}
-        <div class="sim-metric-card"><span>Gasto acum. antes del 1er premio</span><strong>${
-          life.cost_before_first_prize_rd != null
-            ? `RD$${this._fmt(life.cost_before_first_prize_rd)}`
-            : '—'
-        }</strong></div>
-        <div class="sim-metric-card"><span>Reinicios de saldo</span><strong>${life.n_periods_closed ?? 0}</strong></div>
-        <div class="sim-metric-card"><span>Sorteo</span><strong>${idx} / ${last}</strong></div>
+        ${this._metricCard('Gastaste antes del primer premio', beforePrize)}
+        ${this._metricCard('Veces que reiniciaste el dinero', String(life.n_periods_closed ?? 0))}
+        ${this._metricCard('Sorteo del historial', `${idx} de ${last}`)}
       `;
     }
 
     const cursorEl = document.getElementById('sim-cursor-label');
     if (cursorEl) {
-      cursorEl.textContent = `Próximo sorteo histórico: índice ${idx} (${this._session.ledger_recent.length} en ledger)`;
+      const n = this._session.ledger_recent.length;
+      cursorEl.textContent =
+        n > 0
+          ? `Siguiente: sorteo ${idx} del historial · ya recorriste ${n} sorteo${n === 1 ? '' : 's'} en este tramo`
+          : `Siguiente: sorteo ${idx} del historial · aún no has avanzado en este tramo`;
     }
 
     this._renderPeriodsTable();
@@ -571,9 +629,9 @@ class SimulatorPanel {
       return;
     }
     const labels = {
-      same_index: 'Reinicio saldo',
-      rewind: 'Reinicio + inicio',
-      run_all: 'Replay completo',
+      same_index: 'Solo dinero nuevo',
+      rewind: 'Dinero nuevo + desde el inicio',
+      run_all: 'Corrió todo el historial',
     };
     tbody.innerHTML = rows
       .map(
@@ -641,7 +699,12 @@ class SimulatorPanel {
     tbody.innerHTML = rows
       .map((row) => {
         const plays = (row.plays || [])
-          .map((p) => `${p.strategy_id}: ${p.hits}ac RD$${p.prize_rd}`)
+          .map((p) => {
+            const name = strategyCatalog.find((s) => s.id === p.strategy_id)?.name ?? p.strategy_id;
+            const hits = p.hits ?? 0;
+            const prize = this._fmt(p.prize_rd ?? 0);
+            return `${name}: ${hits} acierto${hits === 1 ? '' : 's'}, premio RD$${prize}`;
+          })
           .join(' · ');
         return `<tr>
           <td>${row.fecha_emision ?? ''}</td>
@@ -669,7 +732,7 @@ class SimulatorPanel {
         labels,
         datasets: [
           {
-            label: 'Saldo (periodo actual)',
+            label: 'Dinero que te queda',
             data: values,
             borderColor: 'rgba(0, 212, 170, 0.9)',
             backgroundColor: 'rgba(0, 212, 170, 0.12)',
@@ -703,7 +766,7 @@ class SimulatorPanel {
   _exportResult() {
     const payload = this._lastExport || (this._session ? { session: this._session } : null);
     if (!payload) {
-      this._showMsg('No hay datos para exportar.');
+      this._showMsg('Aún no hay resultados para descargar. Empieza una simulación primero.');
       return;
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });

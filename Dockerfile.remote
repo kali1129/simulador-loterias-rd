@@ -8,11 +8,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
-    || pip install --no-cache-dir opensimplex numpy scipy psycopg2-binary fastapi uvicorn \
+    || pip install --no-cache-dir opensimplex numpy scipy psycopg2-binary pytest fastapi uvicorn \
         beautifulsoup4 lxml requests
 
 COPY superkino_simulator ./superkino_simulator
 COPY web ./web
+COPY tests ./tests
+COPY pytest.ini .
 
 ENV PYTHONPATH=/app
 EXPOSE 8000

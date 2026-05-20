@@ -29,6 +29,37 @@ Si `database` es `down`:
 2. Revisar logs: `docker compose logs postgres api`
 3. En VPS Oracle ARM64, `docker-compose.override.yml` usa `DB_HOST=host.docker.internal` (puerto publicado en el host) porque el enlace directo `api→postgres` en la red bridge puede hacer timeout.
 
+## URLs de acceso (VPS superkino-rd)
+
+| URL | Estado |
+|-----|--------|
+| `http://141.148.70.127:8000/` | Siempre funciona (API directa) |
+| `http://simulador-loterias.duckdns.org/` | Funciona si nginx tiene el vhost activo |
+| `http://141.148.70.127/` (solo puerto 80, sin dominio) | Requiere `default_server` en `deploy/nginx/simulador-loterias.conf`; sin eso nginx devuelve **respuesta vacía** |
+| `http://simulador-loterias.duckdns.org/jugar` (y rutas abajo) | SPA: nginx → `:8000` → `index.html` + History API |
+
+**Rutas de sección** (misma app, sin escribir URLs a mano):
+
+| Ruta | Pestaña |
+|------|---------|
+| `/` o `/jugar` | Jugar |
+| `/probabilidades` | Probabilidades |
+| `/historial` | Histórico |
+| `/analisis` | Análisis |
+| `/presupuesto` | Presupuesto (simulador) |
+
+`GET /sitemap.xml` lista las URLs anteriores para SEO.
+
+Puerto **8000** sigue siendo acceso directo a la API (útil para `curl /api/health`). La URL canónica para usuarios es **puerto 80** vía nginx.
+
+Aplicar/fix nginx en la VPS (requiere sudo; si pide contraseña, ejecutar en SSH interactivo):
+
+```bash
+cd ~/superkino && sudo bash scripts/apply_nginx_simulador_vps.sh
+curl -sI http://127.0.0.1/ | head -5
+curl -sI http://127.0.0.1/presupuesto | head -5
+```
+
 ## Actualizar UI sin rebuild
 
 En VPS con volumen `./web` montado (override actual), sincroniza en el host:

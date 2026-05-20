@@ -9,9 +9,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from superkino_simulator import config
@@ -26,6 +26,17 @@ from superkino_simulator.validation.statistical_tests import StatisticalValidato
 logger = logging.getLogger(__name__)
 
 WEB_ROOT = Path(__file__).resolve().parents[2] / "web"
+INDEX_HTML = WEB_ROOT / "index.html"
+SITEMAP_XML = WEB_ROOT / "sitemap.xml"
+
+# SPA section paths (History API + nginx proxy to :8000)
+SPA_SECTION_PATHS = (
+    "/jugar",
+    "/probabilidades",
+    "/historial",
+    "/analisis",
+    "/presupuesto",
+)
 _memory_history: list[DrawResult] = []
 _db_available = False
 
@@ -397,8 +408,10 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return step_to_dict(step)
 
-    @app.get("/api/health")
-    def health() -> dict[str, Any]:
+    @app.api_route("/api/health", methods=["GET", "HEAD"], response_model=None)
+    def health(request: Request) -> Response | dict[str, Any]:
+        if request.method == "HEAD":
+            return Response(status_code=200)
         return {
             "status": "ok",
             "database": "up" if _db_available else "down",
@@ -407,7 +420,53 @@ def create_app() -> FastAPI:
         }
 
     if WEB_ROOT.is_dir():
-        app.mount("/", StaticFiles(directory=str(WEB_ROOT), html=True), name="web")
+
+        def _spa_index(request: Request) -> Response | FileResponse:
+            if request.method == "HEAD":
+                return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
+            return FileResponse(INDEX_HTML, media_type="text/html")
+
+        @app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False, response_model=None)
+        def sitemap_xml(request: Request) -> Response | FileResponse:
+            if not SITEMAP_XML.is_file():
+                raise HTTPException(status_code=404, detail="sitemap not found")
+            if request.method == "HEAD":
+                return Response(status_code=200, headers={"Content-Type": "application/xml"})
+            return FileResponse(SITEMAP_XML, media_type="application/xml")
+
+        for path in SPA_SECTION_PATHS:
+            app.api_route(
+                path, methods=["GET", "HEAD"], include_in_schema=False, response_model=None
+            )(_spa_index)
+
+        app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False, response_model=None)(
+            _spa_index
+        )
+
+        def _static_or_spa(request: Request, full_path: str = "") -> Response | FileResponse:
+            """Serve web assets; unknown paths get index.html (SPA History API)."""
+            segment = full_path.strip("/")
+            if segment == "api" or segment.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Not found")
+            root = WEB_ROOT.resolve()
+            if segment:
+                candidate = (WEB_ROOT / segment).resolve()
+                try:
+                    candidate.relative_to(root)
+                except ValueError:
+                    raise HTTPException(status_code=404, detail="Not found") from None
+                if candidate.is_file():
+                    if request.method == "HEAD":
+                        return Response(status_code=200)
+                    return FileResponse(candidate)
+            return _spa_index(request)
+
+        app.api_route(
+            "/{full_path:path}",
+            methods=["GET", "HEAD"],
+            include_in_schema=False,
+            response_model=None,
+        )(_static_or_spa)
 
     return app
 

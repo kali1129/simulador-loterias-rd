@@ -68,11 +68,17 @@ def create_balls(entropy: EntropyCollector, backend: "PhysicsBackend") -> list[B
         mass = _derive_mass(mass_seed)
         masses.append(mass)
 
-    for idx, mass in enumerate(masses):
-        for j in range(idx):
-            if abs(mass - masses[j]) < config.MASS_UNIQUENESS_EPS_KG:
-                mass += config.MASS_UNIQUENESS_EPS_KG * (1 if idx % 2 == 0 else -1)
-        masses[idx] = mass
+    low = config.BALL_MASS_NOMINAL_KG - config.BALL_MASS_TOLERANCE_KG
+    high = config.BALL_MASS_NOMINAL_KG + config.BALL_MASS_TOLERANCE_KG
+    display_eps = 1e-9
+    for idx in range(len(masses)):
+        peers = {round(masses[j], 9) for j in range(idx)}
+        n = 0
+        while round(masses[idx], 9) in peers:
+            n += 1
+            delta = n * display_eps * (1 if n % 2 else -1)
+            masses[idx] = max(low, min(high, masses[idx] + delta))
+        peers.add(round(masses[idx], 9))
 
     for i in range(config.N_BALLS):
         pos_seed = entropy.get_ball_seed(i)

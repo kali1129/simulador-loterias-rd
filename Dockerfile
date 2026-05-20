@@ -7,6 +7,8 @@ RUN pip install --no-cache-dir -r requirements.txt || \
 
 COPY superkino_simulator ./superkino_simulator
 COPY web ./web
+COPY tests ./tests
+COPY pytest.ini .
 
 ENV PYTHONPATH=/app
 EXPOSE 8000

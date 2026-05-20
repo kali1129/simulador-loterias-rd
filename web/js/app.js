@@ -4,7 +4,7 @@ import { ChartsPanel } from './charts.js';
 import { HistoryPanel } from './history.js';
 import { DrawVisualizer } from './draw-visualizer.js';
 import { wireAnalysisPanel } from './analysis.js?v=20260520-session';
-import { wireSimulatorPanel } from './simulator.js?v=20260520-fix-batch';
+import { wireSimulatorPanel } from './simulator.js?v=20260520-friendly2';
 
 const PRIZE_COPY = {
   10: { text: '¡PREMIO MAYOR! RD$ 25,000,000', cls: 'has-prize win-big' },
@@ -50,7 +50,7 @@ const grid = new NumberGrid(document.getElementById('number-grid'), {
 });
 
 const charts = new ChartsPanel(api);
-const history = new HistoryPanel(api, document.getElementById('history-list'), {
+const historyPanel = new HistoryPanel(api, document.getElementById('history-list'), {
   onSelectDraw: async (draw) => {
     const picks = grid.getPicks();
     if (picks.length !== 10) {
@@ -239,7 +239,7 @@ document.getElementById('btn-simulate').addEventListener('click', async () => {
 
     scheduleIdle(() => {
       charts.refreshFrequencyOnly();
-      history.refresh();
+      historyPanel.refresh();
       refreshSimulatorHistories();
     });
   } catch (err) {
@@ -401,7 +401,7 @@ async function runProfileTest(profile) {
       ].join('\n');
     }
     await refreshSimulatorHistories();
-    history.refresh();
+    historyPanel.refresh();
     scheduleIdle(() => charts.refreshFrequencyOnly());
   } catch (err) {
     if (compareReport) {
@@ -560,8 +560,38 @@ const MOBILE_TAB_MQ = window.matchMedia('(max-width: 899px)');
 let chartsInited = false;
 let analysisPreloaded = false;
 
+const PATH_TO_PANEL = {
+  '/': 'play',
+  '/jugar': 'play',
+  '/probabilidades': 'stats',
+  '/historial': 'history',
+  '/analisis': 'analysis',
+  '/presupuesto': 'simulator',
+};
+
+const PANEL_TO_PATH = {
+  play: '/jugar',
+  stats: '/probabilidades',
+  history: '/historial',
+  analysis: '/analisis',
+  simulator: '/presupuesto',
+};
+
+const SECTION_NAV_LINKS = [
+  { panel: 'play', href: '/jugar', label: 'Jugar' },
+  { panel: 'stats', href: '/probabilidades', label: 'Probabilidades' },
+  { panel: 'history', href: '/historial', label: 'Histórico' },
+  { panel: 'analysis', href: '/analisis', label: 'Análisis' },
+  { panel: 'simulator', href: '/presupuesto', label: 'Simular gasto' },
+];
+
 function isMobileTabs() {
   return MOBILE_TAB_MQ.matches;
+}
+
+function panelFromPathname(pathname) {
+  const key = pathname.replace(/\/+$/, '') || '/';
+  return PATH_TO_PANEL[key] || 'play';
 }
 
 function showPanel(panelId) {
@@ -579,59 +609,126 @@ function showPanel(panelId) {
   } else {
     document.querySelector(`[data-panel-section="${panelId}"]`)?.classList.add('panel-visible');
   }
+  document.querySelectorAll('.section-sitemap a').forEach((link) => {
+    const on = link.dataset.panel === panelId;
+    link.classList.toggle('is-current', on);
+    if (on) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+function onPanelActivated(panelId) {
+  document.body.dataset.activePanel = panelId;
+  if (panelId === 'stats' && !chartsInited) {
+    charts.init();
+    chartsInited = true;
+  }
+  if (panelId === 'analysis' && onAnalysisTabShow) {
+    onAnalysisTabShow();
+  }
+  if (panelId === 'simulator') {
+    document
+      .querySelector('[data-panel-section="simulator"]')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (onSimulatorTabShow) onSimulatorTabShow();
+  }
+}
+
+function pathForPanel(panelId) {
+  if (panelId === 'play') {
+    const norm = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (norm === '/' || norm === '/jugar') return norm;
+    return '/jugar';
+  }
+  return PANEL_TO_PATH[panelId] || '/jugar';
+}
+
+function navigateToPanel(panelId, { replace = false } = {}) {
+  const path = pathForPanel(panelId);
+  showPanel(panelId);
+  onPanelActivated(panelId);
+  const state = { panel: panelId };
+  const url = path + (window.location.search || '');
+  if (replace) {
+    window.history.replaceState(state, '', url);
+  } else if (window.location.pathname !== path || window.history.state?.panel !== panelId) {
+    window.history.pushState(state, '', url);
+  }
+}
+
+function injectSectionNav() {
+  const links = SECTION_NAV_LINKS.map(
+    ({ panel, href, label }) =>
+      `<a href="${href}" data-panel="${panel}">${label}</a>`,
+  ).join('');
+  const navHtml = `<nav class="section-sitemap" aria-label="Ir a otra sección"><span class="section-sitemap__label">Ir a:</span>${links}</nav>`;
+  document.querySelectorAll('[data-panel-section], .play-column').forEach((el) => {
+    if (el.querySelector('.section-sitemap')) return;
+    el.insertAdjacentHTML('beforeend', navHtml);
+  });
+  document.querySelectorAll('.section-sitemap a').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const panelId = link.dataset.panel;
+      if (panelId) navigateToPanel(panelId);
+    });
+  });
 }
 
 function initSectionTabs() {
+  injectSectionNav();
+
   document.querySelectorAll('.section-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       const panelId = tab.dataset.panel;
       if (!panelId) return;
-      showPanel(panelId);
-      if (panelId === 'stats' && !chartsInited) {
-        charts.init();
-        chartsInited = true;
-      }
-      if (panelId === 'analysis' && onAnalysisTabShow) {
-        onAnalysisTabShow();
-      }
-      if (panelId === 'simulator') {
-        document
-          .querySelector('[data-panel-section="simulator"]')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (onSimulatorTabShow) onSimulatorTabShow();
-      }
+      navigateToPanel(panelId);
     });
   });
 
+  window.addEventListener('popstate', (e) => {
+    const panelId = e.state?.panel || panelFromPathname(window.location.pathname);
+    showPanel(panelId);
+    onPanelActivated(panelId);
+  });
+
   const syncLayout = () => {
-    if (isMobileTabs()) {
-      const active = document.querySelector('.section-tab.is-active')?.dataset.panel || 'play';
-      showPanel(active);
-    } else {
-      document.querySelectorAll('[data-panel-section], .play-column').forEach((el) => {
-        el.classList.add('panel-visible');
-      });
-      if (!chartsInited) {
-        scheduleIdle(() => {
+    const active = isMobileTabs()
+      ? document.querySelector('.section-tab.is-active')?.dataset.panel || 'play'
+      : panelFromPathname(window.location.pathname);
+    showPanel(active);
+    onPanelActivated(active);
+    if (active === 'stats' && !chartsInited) {
+      charts.init();
+      chartsInited = true;
+    }
+    if (active === 'analysis' && onAnalysisTabShow) {
+      onAnalysisTabShow();
+    }
+    if (!chartsInited && !isMobileTabs()) {
+      scheduleIdle(() => {
+        if (!chartsInited) {
           charts.init();
           chartsInited = true;
-        });
-      }
-      if (onAnalysisTabShow && !analysisPreloaded) {
-        analysisPreloaded = true;
-        scheduleIdle(() => onAnalysisTabShow());
-      }
+        }
+      });
+    }
+    if (!analysisPreloaded && !isMobileTabs() && onAnalysisTabShow) {
+      analysisPreloaded = true;
+      scheduleIdle(() => onAnalysisTabShow());
     }
   };
 
+  const initialPanel = panelFromPathname(window.location.pathname);
+  navigateToPanel(initialPanel, { replace: true });
+
   MOBILE_TAB_MQ.addEventListener('change', syncLayout);
-  syncLayout();
 }
 
 initSectionTabs();
 
 scheduleIdle(() => {
-  history.refresh();
+  historyPanel.refresh();
   refreshRealHistory();
   refreshSimulatorHistories();
 });

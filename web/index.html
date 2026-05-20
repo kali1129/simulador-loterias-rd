@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Instrument+Sans:wght@400;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Instrument+Sans:wght@400;600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="/css/app.css?v=20260520-premium" />
+  <link rel="stylesheet" href="/css/app.css?v=20260520-friendly" />
 </head>
 <body>
   <div class="bg-spotlight" aria-hidden="true"></div>
@@ -109,14 +109,14 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18V6M10 18V10M16 18v-5M22 18V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       Análisis
     </button>
-    <button type="button" class="section-tab" role="tab" aria-selected="false" data-panel="simulator" id="tab-simulator">
+    <button type="button" class="section-tab section-tab--sim" role="tab" aria-selected="false" data-panel="simulator" id="tab-simulator">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="14" r="3" stroke="currentColor" stroke-width="2"/></svg>
-      Simulador
+      Simular gasto
     </button>
   </nav>
 
   <main class="layout">
-    <div class="play-column panel-visible" data-panel-section="play">
+    <div class="play-column" data-panel-section="play">
       <section class="panel panel-play reveal reveal-delay-1" aria-labelledby="play-heading">
         <div class="panel-head">
           <div>
@@ -369,114 +369,172 @@
           </table>
         </div>
         <pre id="strategy-backtest-result" class="empirical-report" hidden></pre>
-        <p class="panel-sub panel-sub--muted">Para comparar todas las estrategias sin límite de crédito, usa este laboratorio. Para presupuesto y replay con saldo, abre la pestaña <strong>Simulador</strong>.</p>
+        <p class="panel-sub panel-sub--muted">Para comparar estrategias sin tope de dinero ficticio, usa este laboratorio. Para ver cuánto duraría tu bolsillo sorteo a sorteo, abre <strong>Simular gasto</strong>.</p>
       </article>
     </section>
 
-    <section class="panel panel-simulator reveal reveal-delay-4 span-2" data-panel-section="simulator" aria-labelledby="simulator-heading">
-      <div class="panel-head">
-        <div>
-          <h2 id="simulator-heading">Simulador de presupuesto</h2>
-          <p class="panel-sub">Créditos ficticios, estrategias múltiples y replay walk-forward sobre LEIDSA</p>
+    <section class="panel panel-simulator sim-app reveal reveal-delay-4 span-2" data-panel-section="simulator" aria-labelledby="simulator-heading">
+      <header class="sim-app__hero">
+        <span class="sim-app__badge">Práctica · sin dinero real</span>
+        <h2 id="simulator-heading">¿Cuánto duraría tu dinero?</h2>
+        <p class="sim-app__lead">
+          Imagina que juegas con estrategias sobre sorteos <strong>ya ocurridos</strong> de LEIDSA, uno por uno, como si fuera en vivo.
+          Aquí controlas cuánto “dinero de prueba” pones y ves cómo sube o baja. Es distinto de la pestaña <strong>Jugar</strong>, donde solo haces un sorteo.
+        </p>
+        <p class="sim-app__disclaimer" role="note">
+          <strong>Importante:</strong> no es apuesta real. Lo que funcionó antes no garantiza ganar después.
+          En cada sorteo se calcula: <strong>lo que gastas → lo que ganas → lo que te queda</strong>.
+        </p>
+      </header>
+
+      <div class="sim-app__layout">
+        <aside class="sim-app__sidebar" aria-label="Ajustes de la simulación">
+          <article class="sim-card sim-card--config">
+            <h3 class="sim-card__title"><span class="sim-step">1</span> Arma tu escenario</h3>
+            <p class="sim-card__intro">Elige cuánto dinero ficticio partes, cuántos sorteos del pasado quieres recorrer y qué formas de jugar probar.</p>
+            <div class="sim-config">
+              <div class="sim-field">
+                <label class="sim-field__label" for="sim-initial-credits">Dinero de prueba al empezar</label>
+                <div class="sim-field__row">
+                  <span class="sim-field__prefix">RD$</span>
+                  <input type="number" id="sim-initial-credits" class="input-pill sim-input" value="10000" min="25" step="100" aria-describedby="sim-credits-help" />
+                </div>
+                <p id="sim-credits-help" class="sim-field__help">Cada jugada cuesta RD$25. Si activas varias estrategias, el gasto puede multiplicarse.</p>
+              </div>
+              <div class="sim-field">
+                <label class="sim-field__label" for="sim-window">Sorteos del pasado a considerar</label>
+                <input type="number" id="sim-window" class="input-pill sim-input" value="200" min="50" max="2000" step="50" aria-describedby="sim-window-help" />
+                <p id="sim-window-help" class="sim-field__help">Cuántos sorteos anteriores usa cada estrategia para elegir números (más = más contexto, más lento).</p>
+              </div>
+              <div class="sim-options">
+                <p class="sim-options__heading">Opciones de juego</p>
+                <label class="sim-toggle">
+                  <input type="checkbox" id="sim-share-bankroll" checked />
+                  <span>Una sola bolsa de dinero para todas las estrategias</span>
+                </label>
+                <p id="sim-share-hint" class="sim-hint"></p>
+                <label class="sim-toggle">
+                  <input type="checkbox" id="sim-stop-on-broke" checked />
+                  <span>Parar cuando no alcance para la siguiente jugada</span>
+                </label>
+              </div>
+              <div class="sim-strategies-block">
+                <span class="sim-field__label">Formas de jugar a probar</span>
+                <p class="sim-field__help sim-field__help--tight">Marca una o más. Pasa el cursor sobre cada una para ver en qué consiste.</p>
+                <div id="sim-strategy-checks" class="sim-strategy-checks"></div>
+              </div>
+            </div>
+          </article>
+          <div class="sim-actions">
+            <button type="button" id="btn-sim-start-session" class="btn btn-primary btn--block">Empezar simulación</button>
+            <p class="sim-actions__hint">Avanza sorteo a sorteo o deja que avance solo.</p>
+            <div class="sim-actions__secondary">
+              <button type="button" id="btn-simulator-run" class="btn btn-ghost" title="Recorre todos los sorteos de una vez">Correr todo el historial</button>
+              <button type="button" id="btn-simulator-export" class="btn btn-ghost" disabled title="Guarda los números de tu sesión en un archivo">Descargar resultados</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="sim-app__main">
+          <div id="sim-welcome" class="sim-welcome" aria-hidden="false">
+            <p class="sim-welcome__icon" aria-hidden="true">💡</p>
+            <h3 class="sim-welcome__title">Listo cuando tú lo estés</h3>
+            <p class="sim-welcome__text">Configura el escenario a la izquierda y pulsa <strong>Empezar simulación</strong>. Verás tu saldo, lo gastado y lo ganado en cada sorteo del pasado.</p>
+          </div>
+
+          <article id="sim-session-panel" class="sim-card sim-card--session" hidden>
+            <h3 class="sim-card__title"><span class="sim-step">2</span> Avanza por los sorteos</h3>
+            <p id="sim-cursor-label" class="sim-cursor"></p>
+            <div class="sim-session-toolbar">
+              <button type="button" id="btn-sim-next" class="btn btn-primary">Siguiente sorteo</button>
+              <label class="sim-toggle sim-toggle--inline">
+                <input type="checkbox" id="sim-autoplay" />
+                <span>Avance automático</span>
+              </label>
+              <label class="sim-field sim-field--inline" for="sim-autoplay-sec">
+                <span class="sim-field__label">cada</span>
+                <input type="number" id="sim-autoplay-sec" class="input-pill sim-input sim-input--compact" value="1.5" min="0.5" max="10" step="0.5" />
+                <span class="sim-field__label">seg</span>
+              </label>
+              <button type="button" id="btn-sim-autoplay-stop" class="btn btn-ghost" disabled>Parar</button>
+            </div>
+            <p class="sim-reset-intro">¿Quieres probar de nuevo sin borrar todo el historial de la sesión?</p>
+            <div class="sim-session-reset">
+              <button type="button" id="btn-sim-reset-balance" class="btn btn-ghost btn--sm" title="Vuelve al dinero inicial; sigues en el mismo sorteo">Volver a empezar el dinero</button>
+              <button type="button" id="btn-sim-reset-rewind" class="btn btn-ghost btn--sm" title="Dinero inicial y vuelves al primer sorteo del recorrido">Dinero nuevo + desde el inicio</button>
+              <button type="button" id="btn-sim-new-session" class="btn btn-ghost btn--sm">Borrar todo y empezar de cero</button>
+            </div>
+          </article>
+
+          <div id="sim-metric-cards" class="sim-metrics" aria-live="polite"></div>
+
+          <pre id="sim-result-summary" class="empirical-report sim-summary" hidden></pre>
+
+          <article class="sim-card sim-card--chart">
+            <h3 class="sim-card__title">Cómo cambia tu dinero</h3>
+            <p class="sim-card__sub">Desde el último reinicio de dinero hasta ahora</p>
+            <div class="chart-wrap chart-wrap--tall"><canvas id="chart-sim-balance"></canvas></div>
+          </article>
+
+          <div id="sim-periods-wrap" class="sim-card sim-card--table" hidden>
+            <h3 class="sim-card__title">Tramos que ya cerraste</h3>
+            <p class="sim-card__sub">Cada vez que reiniciaste el dinero queda un resumen aquí.</p>
+            <div class="sim-table-scroll">
+              <table id="sim-periods-table" class="analysis-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Qué hiciste</th>
+                    <th>Sorteos</th>
+                    <th>Gastaste</th>
+                    <th>Ganaste</th>
+                    <th>Resultado</th>
+                    <th>Te quedó</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="sim-per-strategy-wrap" class="sim-card sim-card--table" hidden>
+            <h3 class="sim-card__title">Desglose por forma de jugar</h3>
+            <div class="sim-table-scroll">
+              <table id="sim-per-strategy-table" class="analysis-table">
+                <thead>
+                  <tr>
+                    <th>Forma de jugar</th>
+                    <th>Veces</th>
+                    <th>Gastaste</th>
+                    <th>Ganaste</th>
+                    <th>Resultado</th>
+                    <th>Saldo ahora</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="sim-ledger-wrap" class="sim-card sim-card--table" hidden>
+            <h3 class="sim-card__title">Sorteos recientes</h3>
+            <p id="sim-ledger-note" class="sim-hint" hidden></p>
+            <div class="sim-table-scroll">
+              <table id="sim-ledger-table" class="analysis-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Gastaste</th>
+                    <th>Ganaste</th>
+                    <th>Te quedó</th>
+                    <th>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
-      <p class="analysis-disclaimer" role="note">
-        Créditos simulados (no dinero real). Patrones históricos no garantizan ganancias futuras.
-        Orden por sorteo: <strong>gasto → premios → saldo</strong>.
-      </p>
-      <div class="sim-config">
-        <label class="strategy-label" for="sim-initial-credits">Créditos iniciales (RD$)</label>
-        <input type="number" id="sim-initial-credits" class="input-pill" value="10000" min="25" step="100" />
-        <label class="strategy-label" for="sim-window">Ventana (sorteos)</label>
-        <input type="number" id="sim-window" class="input-pill" value="200" min="50" max="2000" step="50" />
-        <label class="sim-toggle">
-          <input type="checkbox" id="sim-share-bankroll" checked />
-          Saldo compartido
-        </label>
-        <p id="sim-share-hint" class="panel-sub panel-sub--muted sim-share-hint"></p>
-        <label class="sim-toggle">
-          <input type="checkbox" id="sim-stop-on-broke" checked />
-          Detener si no alcanza para el siguiente sorteo
-        </label>
-        <span class="strategy-label">Estrategias activas</span>
-        <div id="sim-strategy-checks" class="sim-strategy-checks"></div>
-        <button type="button" id="btn-sim-start-session" class="btn btn-primary">Iniciar sesión</button>
-        <button type="button" id="btn-simulator-run" class="btn btn-ghost">Ejecutar todo</button>
-        <button type="button" id="btn-simulator-export" class="btn btn-ghost" disabled>Exportar JSON</button>
-      </div>
-      <div id="sim-session-panel" class="sim-session-panel" hidden>
-        <h4>Sesión interactiva</h4>
-        <p id="sim-cursor-label" class="panel-sub panel-sub--muted"></p>
-        <div class="sim-session-actions">
-          <button type="button" id="btn-sim-next" class="btn btn-primary">Siguiente sorteo</button>
-          <label class="sim-toggle sim-toggle--inline">
-            <input type="checkbox" id="sim-autoplay" />
-            Avance automático
-          </label>
-          <label class="strategy-label" for="sim-autoplay-ms">Intervalo (ms)</label>
-          <input type="number" id="sim-autoplay-ms" class="input-pill" value="1500" min="400" max="10000" step="100" />
-          <button type="button" id="btn-sim-autoplay-stop" class="btn btn-ghost" disabled>Detener auto</button>
-        </div>
-        <div class="sim-session-actions sim-session-actions--reset">
-          <button type="button" id="btn-sim-reset-balance" class="btn btn-ghost">Reiniciar saldo</button>
-          <button type="button" id="btn-sim-reset-rewind" class="btn btn-ghost">Reiniciar saldo y volver al inicio</button>
-          <button type="button" id="btn-sim-new-session" class="btn btn-ghost">Nueva sesión (borrar totales)</button>
-        </div>
-      </div>
-      <div id="sim-metric-cards" class="sim-metric-cards"></div>
-      <div id="sim-periods-wrap" class="strategy-table-wrap" hidden>
-        <h4>Historial de reinicios (periodos cerrados)</h4>
-        <table id="sim-periods-table" class="analysis-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Tipo</th>
-              <th>Sorteos</th>
-              <th>Gasto</th>
-              <th>Premios</th>
-              <th>Neto</th>
-              <th>Saldo al cierre</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <pre id="sim-result-summary" class="empirical-report" hidden></pre>
-      <div class="chart-card chart-card--wide">
-        <h4>Curva de saldo (periodo actual)</h4>
-        <div class="chart-wrap chart-wrap--tall"><canvas id="chart-sim-balance"></canvas></div>
-      </div>
-      <div id="sim-per-strategy-wrap" class="strategy-table-wrap" hidden>
-        <h4>Resumen por estrategia</h4>
-        <table id="sim-per-strategy-table" class="analysis-table">
-          <thead>
-            <tr>
-              <th>Estrategia</th>
-              <th>Jugadas</th>
-              <th>Gasto</th>
-              <th>Premios</th>
-              <th>Neto</th>
-              <th>Saldo final</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div id="sim-ledger-wrap" class="strategy-table-wrap" hidden>
-        <h4>Últimos sorteos (ledger)</h4>
-        <p id="sim-ledger-note" class="panel-sub panel-sub--muted" hidden></p>
-        <table id="sim-ledger-table" class="analysis-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Gasto</th>
-              <th>Premios</th>
-              <th>Saldo</th>
-              <th>Detalle</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
       </div>
     </section>
   </main>
@@ -488,6 +546,6 @@
     </p>
   </footer>
 
-  <script type="module" src="/js/app.js?v=20260520-fix-batch" defer></script>
+  <script type="module" src="/js/app.js?v=20260520-fix-history" defer></script>
 </body>
 </html>
