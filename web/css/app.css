@@ -333,40 +333,64 @@ body {
   color: var(--text-muted);
 }
 
-/* Section tabs (mobile) */
+/* Section tabs (sticky app nav) */
 .section-tabs {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  gap: 0.35rem;
-  padding: 0.5rem 1rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem 0.65rem;
   margin: 0 auto 0.5rem;
   max-width: 72rem;
-  background: rgba(6, 13, 24, 0.88);
+  background: rgba(6, 13, 24, 0.92);
   border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(8px);
 }
 
 .section-tab {
-  flex: 1;
+  flex: 1 1 7.5rem;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.55rem 0.5rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 600;
+  text-align: left;
   cursor: pointer;
   transition: color 0.2s, background 0.2s, border-color 0.2s;
 }
 
+.section-tab__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.section-tab__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: inherit;
+}
+
+.section-tab__hint {
+  font-size: 0.65rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
 .section-tab svg {
   flex-shrink: 0;
+  margin-top: 0.1rem;
   opacity: 0.7;
 }
 
@@ -376,13 +400,50 @@ body {
   border-color: var(--border-bright);
 }
 
+.section-tab.is-active .section-tab__hint {
+  color: var(--teal);
+  opacity: 0.75;
+}
+
 .section-tab.is-active svg {
   opacity: 1;
 }
 
 @media (min-width: 900px) {
   .section-tabs {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.65rem 1.5rem 0.75rem;
+  }
+
+  .section-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .section-tab__title {
+    font-size: 0.82rem;
+  }
+
+  .section-tab__hint {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .section-tab__hint {
     display: none;
+  }
+
+  .section-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .section-tab svg {
+    margin-top: 0;
   }
 }
 
@@ -1420,6 +1481,12 @@ details[open] summary::before {
   pointer-events: none;
   text-decoration: none;
   font-weight: 500;
+}
+
+@media (min-width: 900px) {
+  .section-sitemap {
+    display: none;
+  }
 }
 
 /* Footer */

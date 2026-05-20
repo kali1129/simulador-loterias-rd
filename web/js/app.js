@@ -3,8 +3,8 @@ import { ApiClient } from './api-client.js';
 import { ChartsPanel } from './charts.js';
 import { HistoryPanel } from './history.js';
 import { DrawVisualizer } from './draw-visualizer.js';
-import { wireAnalysisPanel } from './analysis.js?v=20260520-session';
-import { wireSimulatorPanel } from './simulator.js?v=20260520-friendly2';
+import { wireAnalysisPanel } from './analysis.js?v=20260521-force';
+import { wireSimulatorPanel } from './simulator.js?v=20260521-force';
 
 const PRIZE_COPY = {
   10: { text: '¡PREMIO MAYOR! RD$ 25,000,000', cls: 'has-prize win-big' },
@@ -578,11 +578,11 @@ const PANEL_TO_PATH = {
 };
 
 const SECTION_NAV_LINKS = [
-  { panel: 'play', href: '/jugar', label: 'Jugar' },
-  { panel: 'stats', href: '/probabilidades', label: 'Probabilidades' },
-  { panel: 'history', href: '/historial', label: 'Histórico' },
-  { panel: 'analysis', href: '/analisis', label: 'Análisis' },
-  { panel: 'simulator', href: '/presupuesto', label: 'Simular gasto' },
+  { panel: 'play', href: '/jugar', label: 'Sorteo físico' },
+  { panel: 'stats', href: '/probabilidades', label: 'Premios y probabilidad' },
+  { panel: 'history', href: '/historial', label: 'Histórico real' },
+  { panel: 'analysis', href: '/analisis', label: 'Estrategias' },
+  { panel: 'simulator', href: '/presupuesto', label: 'Presupuesto simulado' },
 ];
 
 function isMobileTabs() {
