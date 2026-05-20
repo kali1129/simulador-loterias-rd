@@ -1,0 +1,43 @@
+---
+description: Alinear cambios con el plan inicial, arquitectura y PDFs de Súper Kino TV
+alwaysApply: true
+---
+
+# Súper Kino TV — plan, arquitectura y PDFs
+
+Antes de implementar o refactorizar el motor, CLI, API o validación, **consultar y respetar** (en este orden):
+
+1. `instrucciones_cursor_simulador.md` — pasos, estructura, restricciones, CLI
+2. `arquitectura_motor_fisica_headless.md` — física, timestep, validación estadística, checklist
+3. PDFs en la raíz del repo (especificaciones de producto / datos):
+   - `Extracción Datos Súper Kino TV.pdf`
+   - `Gemelo Digital Súper Kino TV_ Especificaciones Técnicas.pdf`
+   - `Simulador SuperKINO TV_ Recopilación de Datos.pdf`
+
+Si hay conflicto entre código actual y documentos, **priorizar el espíritu del plan** (física emergente, sin RNG en el resultado) y documentar la excepción en el PR o README.
+
+## Restricciones no negociables
+
+- **Prohibido** usar RNG para elegir números del sorteo: no `random.*`, `numpy.random`, `Math.random` ni equivalentes en la ruta de extracción.
+- La entropía solo condiciona **condiciones iniciales** (masa, posición, semillas de ruido), no el resultado directo.
+- Sorteo: **80 bolas**, **20 extracciones**, números mostrados = `ball_id + 1` (1–80).
+- Headless CPU: sin GPU, sin motores gráficos; backends permitidos: Rapier → PyBullet → `pure` (ver `docs/PHYSICS_BACKENDS.md`).
+- Constantes físicas solo en `superkino_simulator/config.py`; no números mágicos dispersos.
+
+## Validación y persistencia
+
+- Suite: Chi² (frecuencias), correlación serial, gap geométrico (`validation/statistical_tests.py`).
+- Gap: chi-cuadrado sobre intervalos discretos; **no** `kstest` con CDF continua (da falsos negativos).
+- Postgres: `draw_results`, índice GIN `gin__int_ops` sobre `INTEGER[]`; VPS usa `DB_HOST=host.docker.internal` si falla `postgres` en bridge.
+
+## Excepciones ya acordadas en el repo
+
+- `FAST_TEST` acorta tiempos FSM y simplifica turbulencia para API/batch; no sustituye validación “real” si el plan pide tiempos de producción.
+- Fallback de succión tras timeout en `draw.py` evita cuelgues en backend `pure`; no sustituye la lógica principal de `SuctionDetector`.
+- La UI/API no alteran la física del sorteo; el ticket del usuario es evaluación posterior.
+
+## Al proponer cambios
+
+- Indicar qué sección del plan o PDF motiva el cambio.
+- No ampliar alcance (p. ej. micro-FSM PDF 3, mapa de sesgo espacial) salvo que el usuario lo pida.
+- Despliegue VPS: `docs/DEPLOY.md`, `docker-compose.override.yml`, verificar `/api/health` con `database: up`.

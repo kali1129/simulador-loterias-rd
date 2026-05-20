@@ -1,0 +1,28 @@
+# Local / VPS overrides: API + Postgres, fast draws, live web mount.
+services:
+  postgres:
+    ports:
+      - "5433:5432"
+
+  api:
+    profiles: []
+    build:
+      context: .
+      dockerfile: Dockerfile.remote
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./web:/app/web:ro
+    environment:
+      # VPS Oracle: tráfico directo api→postgres en la red bridge puede hacer timeout;
+      # el puerto publicado en el host sí responde vía host-gateway.
+      DB_HOST: host.docker.internal
+      DB_PORT: 5432
+      DB_NAME: superkino
+      DB_USER: superkino
+      DB_PASSWORD: superkino
+      SUPERKINO_FAST_TEST: "1"
+      SUPERKINO_PHYSICS_BACKEND: pure
+    depends_on:
+      postgres:
+        condition: service_healthy

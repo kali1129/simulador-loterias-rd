@@ -1,0 +1,30 @@
+---
+description: Análisis LEIDSA, comparación de modelos y laboratorio de estrategias (sin RNG en resultados)
+globs: superkino_simulator/analysis/**/*.py,superkino_simulator/api/server.py,web/**/*
+alwaysApply: false
+---
+
+# Análisis y estrategias — Super Kino TV
+
+## Alcance de datos
+
+- **Estrategias y backtest de jugadas:** solo histórico real LEIDSA (`vectores_historicos`).
+- **Gemelo digital (FAST / realista):** solo subsección de calibración (`history-compare-triple`, `draw_results.physics_profile`); no usar simulador como ground truth para “predecir” el sorteo real.
+
+## Restricciones del motor
+
+- Prohibido RNG en la ruta de extracción del sorteo (regla global del repo).
+- Estrategias de ticket: reglas **determinísticas** a partir de datos pasados (frecuencias, deciles, gaps); no `random.*` para elegir números del ticket en backtest.
+- Nulo estadístico: hipergeométrica (10 de 80, 20 extraídos) + tabla en `game/prizes.py`; comparar media de aciertos y EV vs teórico.
+
+## Producto / copy
+
+- UI debe incluir disclaimer: patrones históricos ≠ ventaja garantizada en el futuro.
+- Orden de entrega acordado: **UI primero** (APIs existentes + shell), **backend backtest después** (`analysis/strategy_backtest.py`).
+
+## APIs y archivos
+
+- Reutilizar: `/api/stats/history-compare-triple`, `/api/stats/theoretical`, `/api/history/real/recent`.
+- Nuevos (fase 2): `/api/analysis/real-profile`, `/api/strategy/backtest`.
+- Simulador presupuesto: `/api/strategy/simulate`, pestaña `simulator` en `web/js/simulator.js` (ver regla `superkino-simulador-presupuesto.mdc`).
+- UI: pestaña `data-panel="analysis"` en `web/index.html`, lógica en `web/js/analysis.js`.

@@ -1,0 +1,56 @@
+---
+description: Arreglar bugs mínimos — un fix, test y navegador; soluciones generales
+alwaysApply: true
+---
+
+# Disciplina de corrección de bugs
+
+## Alcance estricto
+
+- **Solo** arreglar lo que está roto; no refactors, features ni limpieza colateral.
+- No modificar archivos, APIs ni UI fuera del bug actual.
+- No tocar motor de sorteo, validación estadística ni reglas de negocio no relacionadas.
+
+## Un fix a la vez
+
+1. Identificar **un** bug concreto (síntoma + causa raíz).
+2. Aplicar el cambio **mínimo** que lo corrige.
+3. **Probar de inmediato** (no acumular varios fixes antes de testear).
+4. **Abrir el navegador** y verificar que el síntoma desapareció en la UI real.
+5. Pasar al siguiente bug solo cuando el actual esté verificado.
+
+## Soluciones generales
+
+- Corregir la **causa** (listener faltante, recursión, estado inconsistente), no parches para un solo ID o un solo botón.
+- Reutilizar patrones del repo (`wire()`, `_stopAutoplay`, helpers existentes).
+- Evitar `if (id === 'sim-foo')` salvo que el DOM lo exija; preferir comportamiento por tipo de control (checkbox `change`, botón `click`).
+
+## Pruebas
+
+- Tras cada fix: `pytest` **solo** en tests que cubren el módulo tocado (p. ej. `tests/test_strategy_bankroll.py` si cambió backend).
+- Si el fix es solo frontend: verificación en navegador es obligatoria; pytest cuando exista test relevante.
+- No desplegar VPS ni cambiar cache-bust masivo salvo que el fix toque `web/` y haga falta para verificar.
+
+## Ejemplos
+
+```javascript
+// ❌ Parche de un botón
+if (btn.id === 'btn-sim-next') await this._advanceDraw(false);
+
+// ✅ Patrón general: handler dedicado sin reentrada
+async _playNextClick() {
+  this._stopAutoplay();
+  await this._advanceDraw(false);
+}
+```
+
+```javascript
+// ❌ Checkbox sin arrancar el flujo al marcar
+ap.addEventListener('change', (e) => { if (!e.target.checked) stop(); });
+
+// ✅ Toggle bidireccional con precondición de sesión
+ap.addEventListener('change', (e) => {
+  if (e.target.checked) { if (!session) { e.target.checked = false; return; } start(); }
+  else stop();
+});
+```

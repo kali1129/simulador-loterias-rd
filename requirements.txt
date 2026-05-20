@@ -1,0 +1,12 @@
+rapier3d
+opensimplex
+numpy
+psycopg2-binary
+scipy
+pytest
+fastapi
+uvicorn
+pybullet
+beautifulsoup4
+lxml
+requests

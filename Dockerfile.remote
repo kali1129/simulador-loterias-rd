@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+    || pip install --no-cache-dir opensimplex numpy scipy psycopg2-binary fastapi uvicorn \
+        beautifulsoup4 lxml requests
+
+COPY superkino_simulator ./superkino_simulator
+COPY web ./web
+
+ENV PYTHONPATH=/app
+EXPOSE 8000
+
+CMD ["python", "-m", "superkino_simulator.api.server"]

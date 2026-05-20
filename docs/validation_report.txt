@@ -1,0 +1,167 @@
+Super Kino TV — validation run
+
+## Resumen (10 000 sorteos, backend pure, FAST_TEST=1)
+
+| Test | Resultado |
+|------|-----------|
+| Chi² (uniformidad 1–80) | PASS (p≈0.99) |
+| Correlación serial | PASS |
+| Gap (KS por número) | FAIL (modo rápido simplifica turbulencia; ver nota abajo) |
+
+Nota: con `SUPERKINO_FAST_TEST=1` la fuerza de mezcla es solo uplift (sin OpenSimplex), por lo que el test de gap puede fallar aunque la frecuencia marginal sea uniforme. Para validación “de producción” repetir con `SUPERKINO_FAST_TEST=0` en un subconjunto o en VPS con tiempos reales.
+
+---
+date: 2026-05-20T00:02:55Z
+batch_count: 10000
+min_draws: 10000
+backend: pure
+FAST_TEST: 1
+batch_workers: 6
+---
+Running batch --count 10000 --save ...
+2026-05-19 20:03:19,975 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:03:47,522 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:04:07,877 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:04:22,832 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:04:37,420 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:04:37,760 INFO root: Persisted 500 / 10000 draws
+2026-05-19 20:04:37,760 INFO root: Batch progress: 500 / 10000 draws
+2026-05-19 20:04:53,500 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:05:04,626 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:05:15,136 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:05:26,640 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:05:37,952 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:05:38,218 INFO root: Persisted 1000 / 10000 draws
+2026-05-19 20:05:38,218 INFO root: Batch progress: 1000 / 10000 draws
+2026-05-19 20:05:52,814 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:06:05,128 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:06:17,263 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:06:30,792 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:06:42,606 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:06:42,846 INFO root: Persisted 1500 / 10000 draws
+2026-05-19 20:06:42,846 INFO root: Batch progress: 1500 / 10000 draws
+2026-05-19 20:06:53,304 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:07:02,431 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:07:10,856 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:07:19,494 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:07:28,995 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:07:29,258 INFO root: Persisted 2000 / 10000 draws
+2026-05-19 20:07:29,259 INFO root: Batch progress: 2000 / 10000 draws
+2026-05-19 20:07:39,457 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:07:49,326 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:07:58,992 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:08:09,137 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:08:18,612 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:08:18,799 INFO root: Persisted 2500 / 10000 draws
+2026-05-19 20:08:18,799 INFO root: Batch progress: 2500 / 10000 draws
+2026-05-19 20:08:29,060 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:08:37,740 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:08:46,138 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:08:53,930 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:09:02,880 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:09:03,186 INFO root: Persisted 3000 / 10000 draws
+2026-05-19 20:09:03,186 INFO root: Batch progress: 3000 / 10000 draws
+2026-05-19 20:09:12,225 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:09:20,366 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:09:28,306 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:09:36,571 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:09:45,266 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:09:45,719 INFO root: Persisted 3500 / 10000 draws
+2026-05-19 20:09:45,719 INFO root: Batch progress: 3500 / 10000 draws
+2026-05-19 20:09:58,101 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:10:06,491 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:10:14,675 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:10:22,980 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:10:30,995 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:10:31,148 INFO root: Persisted 4000 / 10000 draws
+2026-05-19 20:10:31,148 INFO root: Batch progress: 4000 / 10000 draws
+2026-05-19 20:10:40,015 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:10:53,579 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:11:09,798 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:11:27,227 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:11:44,614 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:11:45,086 INFO root: Persisted 4500 / 10000 draws
+2026-05-19 20:11:45,086 INFO root: Batch progress: 4500 / 10000 draws
+2026-05-19 20:12:05,519 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:12:23,937 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:12:41,618 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:13:02,159 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:13:22,155 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:13:22,550 INFO root: Persisted 5000 / 10000 draws
+2026-05-19 20:13:22,551 INFO root: Batch progress: 5000 / 10000 draws
+2026-05-19 20:13:42,865 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:14:03,480 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:14:21,804 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:14:39,387 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:14:56,661 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:14:57,180 INFO root: Persisted 5500 / 10000 draws
+2026-05-19 20:14:57,180 INFO root: Batch progress: 5500 / 10000 draws
+2026-05-19 20:15:14,584 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:15:29,892 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:15:45,866 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:16:02,828 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:16:21,664 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:16:22,079 INFO root: Persisted 6000 / 10000 draws
+2026-05-19 20:16:22,079 INFO root: Batch progress: 6000 / 10000 draws
+2026-05-19 20:16:41,555 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:16:59,600 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:17:16,760 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:17:32,733 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:17:49,511 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:17:49,923 INFO root: Persisted 6500 / 10000 draws
+2026-05-19 20:17:49,923 INFO root: Batch progress: 6500 / 10000 draws
+2026-05-19 20:18:08,238 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:18:23,512 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:18:39,482 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:18:59,546 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:19:18,840 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:19:19,391 INFO root: Persisted 7000 / 10000 draws
+2026-05-19 20:19:19,392 INFO root: Batch progress: 7000 / 10000 draws
+2026-05-19 20:19:44,097 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:20:04,758 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:20:36,432 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:21:14,294 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:21:32,350 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:21:32,776 INFO root: Persisted 7500 / 10000 draws
+2026-05-19 20:21:32,776 INFO root: Batch progress: 7500 / 10000 draws
+2026-05-19 20:21:51,382 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:22:10,210 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:22:31,116 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:22:55,199 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:23:16,719 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:23:17,166 INFO root: Persisted 8000 / 10000 draws
+2026-05-19 20:23:17,166 INFO root: Batch progress: 8000 / 10000 draws
+2026-05-19 20:23:40,220 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:24:04,543 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:24:30,102 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:24:54,435 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:25:18,076 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:25:18,530 INFO root: Persisted 8500 / 10000 draws
+2026-05-19 20:25:18,530 INFO root: Batch progress: 8500 / 10000 draws
+2026-05-19 20:25:42,804 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:26:09,055 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:26:34,052 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:26:59,747 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:27:20,494 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:27:20,950 INFO root: Persisted 9000 / 10000 draws
+2026-05-19 20:27:20,951 INFO root: Batch progress: 9000 / 10000 draws
+2026-05-19 20:27:43,554 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:28:15,091 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:28:44,617 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:29:06,587 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:29:26,282 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:29:26,755 INFO root: Persisted 9500 / 10000 draws
+2026-05-19 20:29:26,756 INFO root: Batch progress: 9500 / 10000 draws
+2026-05-19 20:29:51,357 INFO superkino_simulator.simulation.runner: Batch progress: 100 / 500 draws
+2026-05-19 20:30:16,638 INFO superkino_simulator.simulation.runner: Batch progress: 200 / 500 draws
+2026-05-19 20:30:40,776 INFO superkino_simulator.simulation.runner: Batch progress: 300 / 500 draws
+2026-05-19 20:31:03,694 INFO superkino_simulator.simulation.runner: Batch progress: 400 / 500 draws
+2026-05-19 20:31:27,208 INFO superkino_simulator.simulation.runner: Batch progress: 500 / 500 draws
+2026-05-19 20:31:27,801 INFO root: Persisted 10000 / 10000 draws
+2026-05-19 20:31:27,801 INFO root: Batch progress: 10000 / 10000 draws
+Saved 10000 draws to PostgreSQL
+Running validate --min-draws 10000 ...
+Validation: FAILED
+  chi_square: {'passed': np.True_, 'p_value': 0.9896146012490531, 'chi2': 52.8608, 'expected_per_number': 2500.0}
+  serial: {'passed': True, 'mean_correlation': 0.00042918865893710453, 'pairs_tested': 9999}
+  gap: {'passed': False, 'pass_ratio': 0.0, 'numbers_passed': 0, 'sample': {1: {'passed': np.False_, 'p_value': 4.323975683002546e-139, 'ks_stat': 0.25, 'mean_gap': 3.9721891140246326, 'expected_mean': 4.0}, 2: {'passed': np.False_, 'p_value': 7.670813894844932e-136, 'ks_stat': 0.25, 'mean_gap': 4.062245728234337, 'expected_mean': 4.0}, 3: {'passed': np.False_, 'p_value': 6.074348181131333e-137, 'ks_stat': 0.25, 'mean_gap': 4.032687651331719, 'expected_mean': 4.0}, 4: {'passed': np.False_, 'p_value': 2.38854060717107e-141, 'ks_stat': 0.25, 'mean_gap': 3.9057857701329164, 'expected_mean': 4.0}, 5: {'passed': np.False_, 'p_value': 1.8260751739098686e-134, 'ks_stat': 0.25, 'mean_gap': 4.108508014796548, 'expected_mean': 4.0}}}

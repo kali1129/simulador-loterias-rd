@@ -1,0 +1,46 @@
+---
+description: Pestaña Simulador — sesión interactiva, reinicios y contabilidad acumulada
+globs: superkino_simulator/analysis/strategy_bankroll.py,superkino_simulator/api/server.py,web/js/simulator.js,web/index.html
+alwaysApply: false
+---
+
+# Simulador de presupuesto — Super Kino TV
+
+## Alcance
+
+- **Datos:** solo `vectores_historicos` (LEIDSA). Walk-forward igual que `strategy_backtest.py`.
+- **Créditos simulados:** no pagos reales; no alteran física ni pestaña Jugar.
+- **Orden financiero:** gasto → premios → saldo (por sorteo).
+
+## Sesión vs periodo vs lifetime
+
+| Nivel | Se borra con… | Contiene |
+|-------|----------------|----------|
+| **Periodo** | Reiniciar saldo | Gasto/premio/neto del tramo; saldo en pantalla |
+| **Lifetime (sesión)** | Solo «Nueva sesión» | Gasto total, premios total, neto, ganado/perdido, gasto antes del 1er premio |
+| **Periodos cerrados** | Nueva sesión | Historial de cada reinicio (`reset_kind`: `same_index` \| `rewind`) |
+
+## Reinicio de saldo (1C)
+
+- **Reiniciar saldo:** créditos iniciales de nuevo; **mismo** `draw_index`; lifetime intacto.
+- **Reiniciar saldo y volver al inicio:** igual + `draw_index = first_play_index`.
+- **Nueva sesión:** borra lifetime, periodos y ledger.
+
+## APIs
+
+- `GET /api/strategy/historical-bounds`
+- `POST /api/strategy/simulate/step` — stateless (`balances`, `lifetime`, `draw_index`)
+- `POST /api/strategy/simulate` — batch completo
+
+## UI
+
+- Paso manual + avance automático (intervalo ms, botón Detener).
+- Persistencia: `localStorage` keys `superkino_sim_config`, `superkino_sim_session`.
+- Export JSON incluye `session` completa.
+
+## Modo saldo compartido
+
+| `share_bankroll` | Coste por sorteo |
+|------------------|------------------|
+| `true` | `N estrategias × RD$25` |
+| `false` | RD$25 por estrategia con saldo ≥ 25 |
