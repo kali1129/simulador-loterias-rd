@@ -29,6 +29,20 @@ WEB_ROOT = Path(__file__).resolve().parents[2] / "web"
 INDEX_HTML = WEB_ROOT / "index.html"
 SITEMAP_XML = WEB_ROOT / "sitemap.xml"
 
+# Fuerza recarga en clientes tras despliegue (HTML + assets web).
+_CACHE_NO_STORE = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
+def _cache_headers_for_path(path: Path) -> dict[str, str]:
+    suffix = path.suffix.lower()
+    if suffix in (".html", ".js", ".css", ".mjs"):
+        return dict(_CACHE_NO_STORE)
+    return {}
+
 # SPA section paths (History API + nginx proxy to :8000)
 SPA_SECTION_PATHS = (
     "/jugar",
@@ -309,6 +323,40 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return backtest_to_dict(result)
 
+    @app.get("/api/strategy/next-draw-suggestions")
+    def strategy_next_draw_suggestions(
+        window: int | None = None,
+        min_train: int = 50,
+        featured_strategy_id: str | None = None,
+        featured_reason: str = "best_rate_ge_6",
+        lookback_days: int | None = None,
+    ) -> dict[str, Any]:
+        if not _db_available:
+            raise HTTPException(status_code=503, detail="Database unavailable")
+        from superkino_simulator.analysis.strategy_backtest import suggest_next_draw
+
+        try:
+            return suggest_next_draw(
+                window=window,
+                min_train=min_train,
+                featured_strategy_id=featured_strategy_id,
+                featured_reason=featured_reason,
+                lookback_days=lookback_days,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/strategy/backtest-bounds")
+    def strategy_backtest_bounds(min_train: int = 50) -> dict[str, Any]:
+        if not _db_available:
+            raise HTTPException(status_code=503, detail="Database unavailable")
+        from superkino_simulator.analysis.strategy_backtest import get_backtest_bounds
+
+        try:
+            return get_backtest_bounds(min_train=min_train)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/strategy/backtest-all")
     def strategy_backtest_all(
         window: int = 200,
@@ -316,32 +364,12 @@ def create_app() -> FastAPI:
     ) -> dict[str, Any]:
         if not _db_available:
             raise HTTPException(status_code=503, detail="Database unavailable")
-        from superkino_simulator.analysis.strategy_backtest import (
-            TICKET_PRICE_RD,
-            THEORETICAL_EV_RD,
-            backtest_to_dict,
-            run_all_backtests,
-        )
+        from superkino_simulator.analysis.strategy_backtest import run_all_horizons
 
         try:
-            results = run_all_backtests(window=window, min_train=min_train)
+            return run_all_horizons(window=window)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        rows = [backtest_to_dict(r) for r in results]
-        rows.sort(key=lambda r: r["net_profit_rd"], reverse=True)
-        n_tests = rows[0]["n_tests"] if rows else 0
-        return {
-            "window": window,
-            "min_train": min_train,
-            "n_tests_per_strategy": n_tests,
-            "ticket_price_rd": TICKET_PRICE_RD,
-            "theoretical_ev_per_test_rd": THEORETICAL_EV_RD,
-            "strategies": rows,
-            "best_net_profit_id": rows[0]["strategy_id"] if rows else None,
-            "disclaimer": (
-                "Cada fila: gasto total (jugadas × ticket) antes de evaluar beneficio neto."
-            ),
-        }
 
     @app.post("/api/strategy/simulate")
     def strategy_simulate(body: StrategySimulateRequest) -> dict[str, Any]:
@@ -422,9 +450,14 @@ def create_app() -> FastAPI:
     if WEB_ROOT.is_dir():
 
         def _spa_index(request: Request) -> Response | FileResponse:
+            headers = {"Content-Type": "text/html; charset=utf-8", **_CACHE_NO_STORE}
             if request.method == "HEAD":
-                return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
-            return FileResponse(INDEX_HTML, media_type="text/html")
+                return Response(status_code=200, headers=headers)
+            return FileResponse(
+                INDEX_HTML,
+                media_type="text/html",
+                headers=_CACHE_NO_STORE,
+            )
 
         @app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False, response_model=None)
         def sitemap_xml(request: Request) -> Response | FileResponse:
@@ -456,9 +489,10 @@ def create_app() -> FastAPI:
                 except ValueError:
                     raise HTTPException(status_code=404, detail="Not found") from None
                 if candidate.is_file():
+                    asset_headers = _cache_headers_for_path(candidate)
                     if request.method == "HEAD":
-                        return Response(status_code=200)
-                    return FileResponse(candidate)
+                        return Response(status_code=200, headers=asset_headers or None)
+                    return FileResponse(candidate, headers=asset_headers or None)
             return _spa_index(request)
 
         app.api_route(

@@ -102,6 +102,35 @@ export class ApiClient {
     return res.json();
   }
 
+  async getNextDrawSuggestions({
+    window,
+    minTrain = 50,
+    featuredStrategyId = null,
+    featuredReason = 'best_rate_ge_6',
+    lookbackDays = null,
+  } = {}) {
+    const params = new URLSearchParams({ min_train: String(minTrain) });
+    if (window != null) params.set('window', String(window));
+    if (lookbackDays != null) params.set('lookback_days', String(lookbackDays));
+    if (featuredStrategyId) {
+      params.set('featured_strategy_id', featuredStrategyId);
+      params.set('featured_reason', featuredReason);
+    }
+    const res = await fetch(
+      `${this.baseUrl}/api/strategy/next-draw-suggestions?${params}`,
+    );
+    if (!res.ok) throw new Error(await this._errorBody(res));
+    return res.json();
+  }
+
+  async getStrategyBacktestBounds({ minTrain = 50 } = {}) {
+    const res = await fetch(
+      `${this.baseUrl}/api/strategy/backtest-bounds?min_train=${minTrain}`,
+    );
+    if (!res.ok) throw new Error(await this._errorBody(res));
+    return res.json();
+  }
+
   async runStrategyBacktestAll({ window = 200, minTrain = 50 }) {
     const params = new URLSearchParams({
       window: String(window),

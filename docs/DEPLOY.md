@@ -45,7 +45,7 @@ Si `database` es `down`:
 | `/` o `/jugar` | Jugar |
 | `/probabilidades` | Probabilidades |
 | `/historial` | Histórico |
-| `/analisis` | Análisis |
+| `/analisis` | Análisis (backtest 9 estrategias, 3 horizontes, sugerencias próximo sorteo) |
 | `/presupuesto` | Presupuesto (simulador) |
 
 `GET /sitemap.xml` lista las URLs anteriores para SEO.
@@ -81,7 +81,11 @@ Tras cambios en `superkino_simulator/` (API análisis/estrategias):
 rsync -avz superkino_simulator/ ~/superkino/superkino_simulator/
 docker compose up -d --build api
 curl -s http://127.0.0.1:8000/api/strategy/catalog
+curl -s http://127.0.0.1:8000/api/strategy/backtest-bounds
+curl -s -X POST "http://127.0.0.1:8000/api/strategy/backtest-all?min_train=50" | head -c 200
 ```
+
+En `/analisis`, tras sync LEIDSA: comparativa automática (1ª visita) o **Recalcular los 3 horizontes** (completo, 360 d, 30 d). Export JSON incluye `rankings` y `next_draw` por horizonte.
 
 ## Cron LEIDSA (10:00 RD)
 

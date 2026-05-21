@@ -12,8 +12,11 @@ from superkino_simulator.analysis.strategy_backtest import (
     THEORETICAL_MEAN_HITS,
     backtest_to_dict,
     build_picks,
+    build_rankings,
     catalog,
+    filter_labeled_by_days,
     run_backtest,
+    suggest_next_draw,
 )
 from superkino_simulator.game.prizes import PRIZE_TABLE_RD, TICKET_PRICE_RD
 from superkino_simulator.game.ticket import count_hits, theoretical_distribution
@@ -88,6 +91,13 @@ def test_backtest_to_dict_keys() -> None:
         net_profit_rd=-25.0,
         mean_hits=2.5,
         mean_profit_rd=-10.0,
+        total_hits=12,
+        max_hits=4,
+        plays_ge_5=1,
+        plays_ge_6=0,
+        plays_ge_7=0,
+        rate_ge_6=0.0,
+        roi_pct=-20.0,
         theoretical_mean_hits=THEORETICAL_MEAN_HITS,
         theoretical_ev_rd=THEORETICAL_EV_RD,
         hits_histogram={2: 3, 3: 2},
@@ -100,6 +110,9 @@ def test_backtest_to_dict_keys() -> None:
     assert d["strategy_id"] == "hot_frequency"
     assert d["total_cost_rd"] == 125.0
     assert d["net_profit_rd"] == -25.0
+    assert d["total_hits"] == 12
+    assert d["max_hits"] == 4
+    assert d["rate_ge_6"] == 0.0
     assert "disclaimer" in d
     assert d["n_tests"] == 5
 
@@ -115,12 +128,116 @@ def test_finance_from_histogram() -> None:
     assert cost < prizes
 
 
+def test_build_rankings_picks_winners() -> None:
+    rows = [
+        {
+            "strategy_id": "a",
+            "total_hits": 100,
+            "max_hits": 7,
+            "total_prizes_rd": 500.0,
+            "net_profit_rd": -50.0,
+            "mean_hits": 2.5,
+            "plays_ge_6": 2,
+            "rate_ge_6": 0.02,
+            "roi_pct": -4.0,
+        },
+        {
+            "strategy_id": "b",
+            "total_hits": 120,
+            "max_hits": 8,
+            "total_prizes_rd": 1000.0,
+            "net_profit_rd": 200.0,
+            "mean_hits": 3.0,
+            "plays_ge_6": 5,
+            "rate_ge_6": 0.05,
+            "roi_pct": 8.0,
+        },
+    ]
+    r = build_rankings(rows)
+    assert r["best_total_hits"]["strategy_id"] == "b"
+    assert r["best_max_hits"]["strategy_id"] == "b"
+    assert r["best_total_prizes"]["strategy_id"] == "b"
+    assert r["worst_net_profit"]["strategy_id"] == "a"
+    assert r["best_rate_ge_6"]["strategy_id"] == "b"
+
+
+def test_filter_labeled_by_days_keeps_recent() -> None:
+    labeled = [
+        ("2020-01-01", 1, list(range(1, 21))),
+        ("2020-06-01", 1, list(range(2, 22))),
+        ("2021-01-01", 1, list(range(3, 23))),
+    ]
+    out = filter_labeled_by_days(labeled, 400)
+    assert len(out) == 3
+    out30 = filter_labeled_by_days(labeled, 30)
+    assert len(out30) == 1
+    assert out30[0][0] == "2021-01-01"
+
+
+def test_suggest_next_draw_all_strategies(monkeypatch: pytest.MonkeyPatch) -> None:
+    draws = _synthetic_draws(80)
+
+    class FakeRepo:
+        def fetch_chronological(self) -> list[list[int]]:
+            return draws
+
+        def fetch_chronological_labeled(self) -> list[tuple[str, int, list[int]]]:
+            return [
+                (f"2020-01-{i + 1:02d}", 1, row) for i, row in enumerate(draws)
+            ]
+
+    monkeypatch.setattr(
+        "superkino_simulator.analysis.strategy_backtest.HistoricalRepository",
+        FakeRepo,
+    )
+    monkeypatch.setattr(
+        "superkino_simulator.analysis.strategy_backtest.load_draws_for_horizon",
+        lambda lookback_days: (draws, [(f"2020-01-{i + 1:02d}", 1, row) for i, row in enumerate(draws)]),
+    )
+    out = suggest_next_draw(
+        window=30, min_train=10, featured_strategy_id="hot_frequency"
+    )
+    assert len(out["strategies"]) == len(STRATEGY_CATALOG)
+    assert out["featured_strategy_id"] == "hot_frequency"
+    assert len(out["featured_picks"]) == config.PICK_COUNT
+    for row in out["strategies"]:
+        _assert_valid_picks(row["picks"])
+
+
+def test_run_all_horizons_structure(monkeypatch: pytest.MonkeyPatch) -> None:
+    draws = _synthetic_draws(80)
+    labeled = [(f"2020-01-{i + 1:02d}", 1, row) for i, row in enumerate(draws)]
+
+    class FakeRepo:
+        def fetch_chronological_labeled(self) -> list[tuple[str, int, list[int]]]:
+            return labeled
+
+        def fetch_chronological(self) -> list[list[int]]:
+            return draws
+
+    monkeypatch.setattr(
+        "superkino_simulator.analysis.strategy_backtest.HistoricalRepository",
+        FakeRepo,
+    )
+    from superkino_simulator.analysis.strategy_backtest import run_all_horizons
+
+    out = run_all_horizons()
+    assert "horizons" in out
+    full = out["horizons"]["full"]
+    assert "rankings" in full
+    assert len(full["strategies"]) == len(STRATEGY_CATALOG)
+    assert "best_net_profit" in full["rankings"]
+
+
 def test_run_backtest_walk_forward_monkeypatch(monkeypatch: pytest.MonkeyPatch) -> None:
     draws = _synthetic_draws(60)
 
     class FakeRepo:
         def fetch_chronological(self) -> list[list[int]]:
             return draws
+
+        def fetch_chronological_labeled(self) -> list[tuple[str, int, list[int]]]:
+            return [(f"2026-01-{i:02d}", i, d) for i, d in enumerate(draws, start=1)]
 
     monkeypatch.setattr(
         "superkino_simulator.analysis.strategy_backtest.HistoricalRepository",
@@ -130,6 +247,9 @@ def test_run_backtest_walk_forward_monkeypatch(monkeypatch: pytest.MonkeyPatch) 
     assert result.n_tests == 50
     assert result.strategy_id == "hot_frequency"
     assert 0 <= result.mean_hits <= config.PICK_COUNT
+    assert result.total_hits >= 0
+    assert 0 <= result.max_hits <= config.PICK_COUNT
+    assert 0.0 <= result.rate_ge_6 <= 1.0
 
 
 def test_count_hits_on_synthetic() -> None:

@@ -1,4 +1,6 @@
-/** Análisis LEIDSA, comparación de modelos y laboratorio de estrategias (UI v1). */
+/** Análisis LEIDSA, comparación de modelos y analíticas de backtesting (UI v1). */
+
+import { wireBacktestAnalytics } from './backtest-analytics.js?v=20260521-horizons';
 
 const PRIZE_RD = {
   0: 80,
@@ -20,7 +22,7 @@ export class AnalysisPanel {
     this.charts = charts;
     this._loaded = false;
     this._triple = null;
-    this._lastBacktest = null;
+    this._bt = wireBacktestAnalytics(api);
   }
 
   async ensureLoaded() {
@@ -51,7 +53,7 @@ export class AnalysisPanel {
       await this._renderRealCharts(realProfile, triple);
       await this._renderTheoryEv(theoretical);
       await this._loadStrategyCatalog();
-      this._renderStrategyShell();
+      await this._initBacktestAnalytics();
       if (reportEl) reportEl.hidden = true;
     } catch (err) {
       if (reportEl) {
@@ -254,204 +256,11 @@ export class AnalysisPanel {
     }
   }
 
-  _renderStrategyShell() {
-    const select = document.getElementById('strategy-select');
-    if (select && strategyCatalog.length && !select.dataset.wired) {
-      select.dataset.wired = '1';
-      select.innerHTML = strategyCatalog
-        .map((s) => `<option value="${s.id}">${s.name}</option>`)
-        .join('');
-      select.addEventListener('change', () => {
-        const item = strategyCatalog.find((s) => s.id === select.value);
-        const desc = document.getElementById('strategy-desc');
-        if (desc && item) desc.textContent = item.desc;
-      });
-      select.dispatchEvent(new Event('change'));
-    }
-
-    const btn = document.getElementById('btn-strategy-backtest');
-    if (btn && !btn.dataset.wired) {
-      btn.dataset.wired = '1';
-      btn.addEventListener('click', () => this._runBacktest());
-    }
-
-    const btnExport = document.getElementById('btn-strategy-export');
-    if (btnExport && !btnExport.dataset.wired) {
-      btnExport.dataset.wired = '1';
-      btnExport.addEventListener('click', () => this._exportBacktest());
-    }
-
-    const btnAll = document.getElementById('btn-strategy-backtest-all');
-    if (btnAll && !btnAll.dataset.wired) {
-      btnAll.dataset.wired = '1';
-      btnAll.addEventListener('click', () => this._runAllBacktests());
-    }
-  }
-
-  _formatFinanceBlock(data) {
-    const n = data.n_tests ?? 0;
-    const ticket = data.ticket_price_rd ?? TICKET_PRICE_RD;
-    return [
-      '── Finanzas (orden: gasto → premio → neto) ──',
-      `Gasto total: RD$${Number(data.total_cost_rd).toLocaleString('es-DO')} (${n} × RD$${ticket})`,
-      `Premios brutos: RD$${Number(data.total_prizes_rd).toLocaleString('es-DO')}`,
-      `Beneficio neto: RD$${Number(data.net_profit_rd).toLocaleString('es-DO')}`,
-      `Beneficio medio/jugada: RD$${data.mean_profit_rd} (azar teórico: RD$${data.theoretical_ev_rd}/jugada)`,
-    ].join('\n');
-  }
-
-  _renderCompareTable(payload) {
-    const wrap = document.getElementById('strategy-compare-table-wrap');
-    const tbody = document.querySelector('#strategy-compare-table tbody');
-    if (!wrap || !tbody || !payload?.strategies?.length) return;
-    const nameById = Object.fromEntries(strategyCatalog.map((s) => [s.id, s.name]));
-    tbody.innerHTML = payload.strategies
-      .map((row) => {
-        const net = Number(row.net_profit_rd);
-        const netCls = net >= 0 ? 'strategy-net--pos' : 'strategy-net--neg';
-        return `<tr>
-          <td>${nameById[row.strategy_id] ?? row.strategy_id}</td>
-          <td>${Number(row.total_cost_rd).toLocaleString('es-DO')}</td>
-          <td>${Number(row.total_prizes_rd).toLocaleString('es-DO')}</td>
-          <td class="${netCls}">${net.toLocaleString('es-DO')}</td>
-          <td>${row.mean_hits}</td>
-        </tr>`;
-      })
-      .join('');
-    wrap.hidden = false;
-    let note = document.getElementById('strategy-compare-outlier-note');
-    if (!note) {
-      note = document.createElement('p');
-      note.id = 'strategy-compare-outlier-note';
-      note.className = 'panel-sub panel-sub--muted';
-      wrap.appendChild(note);
-    }
-    const ev = Number(payload.theoretical_ev_per_test_rd || 0);
-    const n = Number(payload.n_tests_per_strategy || 1);
-    const threshold = Math.max(1000, ev * n * 8);
-    const spike = payload.strategies.some((r) => Number(r.net_profit_rd) > threshold);
-    if (spike) {
-      note.hidden = false;
-      note.textContent =
-        'Un neto muy alto en ventana corta suele deberse a un premio grande puntual (p. ej. 8+ aciertos), no a ventaja sostenida de la estrategia.';
-    } else {
-      note.hidden = true;
-      note.textContent = '';
-    }
-  }
-
-  async _runAllBacktests() {
-    const windowInput = document.getElementById('strategy-window');
-    const out = document.getElementById('strategy-backtest-result');
-    const btn = document.getElementById('btn-strategy-backtest-all');
-    const window = Number(windowInput?.value || 200);
-    if (btn) btn.disabled = true;
-    if (out) {
-      out.hidden = false;
-      out.classList.remove('empirical-report--fail');
-      out.textContent = 'Calculando las 9 estrategias (gasto → premio → neto)…';
-    }
-    try {
-      const data = await this.api.runStrategyBacktestAll({ window, minTrain: 50 });
-      this._lastBacktest = data;
-      const btnExport = document.getElementById('btn-strategy-export');
-      if (btnExport) btnExport.disabled = false;
-      this._renderCompareTable(data);
-      const lines = [
-        `Ventana ${data.window} · ${data.n_tests_per_strategy} jugadas/estrategia · ticket RD$${data.ticket_price_rd}`,
-        `EV teórico por jugada (azar): RD$${data.theoretical_ev_per_test_rd}`,
-        '',
-        ...data.strategies.map((row) => {
-          const name = strategyCatalog.find((s) => s.id === row.strategy_id)?.name ?? row.strategy_id;
-          return `${name}: gasto RD$${row.total_cost_rd} → premios RD$${row.total_prizes_rd} → neto RD$${row.net_profit_rd}`;
-        }),
-        '',
-        data.disclaimer || '',
-      ];
-      if (out) out.textContent = lines.join('\n');
-    } catch (err) {
-      if (out) {
-        out.textContent = err.message;
-        out.classList.add('empirical-report--fail');
-      }
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-
-  _exportBacktest() {
-    if (!this._lastBacktest) {
-      const out = document.getElementById('strategy-backtest-result');
-      if (out) {
-        out.hidden = false;
-        out.textContent = 'Ejecuta un backtest antes de exportar.';
-      }
-      return;
-    }
-    const blob = new Blob([JSON.stringify(this._lastBacktest, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `backtest-${this._lastBacktest.strategy_id}-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  async _runBacktest() {
-    const select = document.getElementById('strategy-select');
-    const windowInput = document.getElementById('strategy-window');
-    const out = document.getElementById('strategy-backtest-result');
-    const btn = document.getElementById('btn-strategy-backtest');
-    if (!select?.value) return;
-
-    const strategyId = select.value;
-    const window = Number(windowInput?.value || 200);
-    if (btn) btn.disabled = true;
-    if (out) {
-      out.hidden = false;
-      out.classList.remove('empirical-report--fail');
-      out.textContent = 'Backtest walk-forward en LEIDSA…';
-    }
-
-    try {
-      const data = await this.api.runStrategyBacktest({
-        strategyId,
-        window,
-        minTrain: 50,
-      });
-      this._lastBacktest = data;
-      const btnExport = document.getElementById('btn-strategy-export');
-      if (btnExport) btnExport.disabled = false;
-      if (out) {
-        const breakdown = (data.prize_breakdown || [])
-          .map(
-            (b) =>
-              `  ${b.hits} aciertos × ${b.count} = RD$${b.subtotal_rd} (RD$${b.prize_rd_each}/premio)`,
-          )
-          .join('\n');
-        out.textContent = [
-          `Estrategia: ${data.strategy_id}`,
-          `Ventana: ${data.window} · Pruebas: ${data.n_tests}`,
-          this._formatFinanceBlock(data),
-          breakdown ? `Desglose premios:\n${breakdown}` : '',
-          `Aciertos medios: ${data.mean_hits} (teoría ${data.theoretical_mean_hits})`,
-          `vs nulo aciertos: ${data.vs_theoretical_hits} · p=${data.ttest_p_value ?? 'n/a'}`,
-          '',
-          data.disclaimer || '',
-        ]
-          .filter(Boolean)
-          .join('\n');
-      }
-    } catch (err) {
-      if (out) {
-        out.textContent = err.message;
-        out.classList.add('empirical-report--fail');
-      }
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+  async _initBacktestAnalytics() {
+    this._bt.setCatalog(strategyCatalog);
+    this._bt.wire();
+    await this._bt.initBounds();
+    await this._bt.maybeAutoRun();
   }
 }
 

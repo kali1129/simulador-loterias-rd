@@ -10,7 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Instrument+Sans:wght@400;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Instrument+Sans:wght@400;600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="/css/app.css?v=20260520-nav-top" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <link rel="stylesheet" href="/css/app.css?v=20260521-horizons" />
 </head>
 <body>
   <div class="bg-spotlight" aria-hidden="true"></div>
@@ -305,7 +308,7 @@
       <div class="panel-head">
         <div>
           <h2 id="analysis-heading">Análisis y estrategias</h2>
-          <p class="panel-sub">Datos LEIDSA, calibración del gemelo y marco teórico (sin RNG en extracción)</p>
+          <p class="panel-sub">Datos LEIDSA, calibración del gemelo, backtest de 9 estrategias y marco teórico</p>
         </div>
         <div class="analysis-actions">
           <button type="button" id="btn-analysis-sync-real" class="btn btn-ghost">Sync LEIDSA (60 d)</button>
@@ -356,35 +359,56 @@
         </div>
       </article>
 
-      <article class="analysis-block analysis-block--lab">
-        <h3>Laboratorio de estrategias</h3>
-        <p class="panel-sub">Backtest walk-forward solo sobre <code>vectores_historicos</code> (LEIDSA).</p>
-        <div class="strategy-lab">
-          <label class="strategy-label" for="strategy-select">Estrategia</label>
-          <select id="strategy-select" class="select-pill"></select>
-          <p id="strategy-desc" class="panel-sub"></p>
-          <label class="strategy-label" for="strategy-window">Ventana (sorteos)</label>
-          <input type="number" id="strategy-window" class="input-pill" value="200" min="50" max="2000" step="50" />
-          <button type="button" id="btn-strategy-backtest" class="btn btn-primary">Ejecutar backtest</button>
-          <button type="button" id="btn-strategy-backtest-all" class="btn btn-ghost">Probar todas (gasto → premio → neto)</button>
-          <button type="button" id="btn-strategy-export" class="btn btn-ghost" disabled>Exportar JSON</button>
+      <article class="analysis-block analysis-block--lab" id="bt-analytics-block">
+        <h3>Analíticas de backtesting + estrategias predefinidas</h3>
+        <p class="panel-sub">Tres análisis <strong>independientes</strong> (9 estrategias c/u): histórico completo, últimos <strong>360 días</strong> y últimos <strong>30 días</strong> LEIDSA.</p>
+        <p id="bt-draw-range" class="panel-sub panel-sub--muted"></p>
+        <div class="bt-horizon-tabs" role="tablist" aria-label="Horizonte de cálculo">
+          <button type="button" class="bt-horizon-tab is-active" role="tab" aria-selected="true" data-horizon="full" id="bt-tab-full">Histórico completo</button>
+          <button type="button" class="bt-horizon-tab" role="tab" aria-selected="false" data-horizon="days_360" id="bt-tab-360">360 días</button>
+          <button type="button" class="bt-horizon-tab" role="tab" aria-selected="false" data-horizon="days_30" id="bt-tab-30">30 días</button>
         </div>
-        <div id="strategy-compare-table-wrap" class="strategy-table-wrap" hidden>
-          <table id="strategy-compare-table" class="analysis-table">
+        <p id="bt-horizon-meta" class="panel-sub panel-sub--muted"></p>
+        <div class="strategy-lab bt-controls">
+          <button type="button" id="btn-bt-recalc" class="btn btn-primary">Recalcular los 3 horizontes</button>
+          <button type="button" id="btn-bt-export" class="btn btn-ghost" disabled>Exportar JSON</button>
+        </div>
+        <pre id="bt-status" class="empirical-report" hidden></pre>
+        <div id="bt-leader-grid" class="bt-leader-grid" hidden aria-label="Ganadores por métrica"></div>
+        <div id="bt-compare-table-wrap" class="strategy-table-wrap bt-table-wrap" hidden>
+          <table id="bt-compare-table" class="analysis-table">
             <thead>
               <tr>
                 <th>Estrategia</th>
+                <th>Jugadas</th>
+                <th>Aciertos Σ</th>
+                <th>Máx</th>
+                <th>Ø aciertos</th>
+                <th>≥6 (n / %)</th>
                 <th>Gasto RD$</th>
                 <th>Premios RD$</th>
                 <th>Neto RD$</th>
-                <th>Ø aciertos</th>
+                <th>ROI %</th>
               </tr>
             </thead>
             <tbody></tbody>
           </table>
         </div>
-        <pre id="strategy-backtest-result" class="empirical-report" hidden></pre>
-        <p class="panel-sub panel-sub--muted">Para comparar estrategias sin tope de dinero ficticio, usa este laboratorio. Para ver cuánto duraría tu bolsillo sorteo a sorteo, abre <strong>Simular gasto</strong>.</p>
+        <pre id="bt-summary" class="empirical-report bt-summary" hidden></pre>
+
+        <section class="bt-next-draw" id="bt-next-draw-section" hidden aria-labelledby="bt-next-draw-heading">
+          <h4 id="bt-next-draw-heading">Combinación sugerida — próximo sorteo real</h4>
+          <p id="bt-next-draw-meta" class="panel-sub panel-sub--muted"></p>
+          <article class="bt-next-draw-featured" id="bt-next-draw-featured" hidden>
+            <p class="bt-next-draw-featured__badge">Destacada · mayor P(≥6) en backtest</p>
+            <h5 id="bt-next-draw-featured-name"></h5>
+            <p id="bt-next-draw-featured-desc" class="panel-sub"></p>
+            <div id="bt-next-draw-featured-picks" class="bt-pick-row" aria-label="Números sugeridos destacados"></div>
+          </article>
+          <div id="bt-next-draw-grid" class="bt-next-draw-grid" aria-label="Sugerencias por estrategia"></div>
+        </section>
+
+        <p class="panel-sub panel-sub--muted">Patrones históricos no garantizan ventaja futura. Para simular cuánto duraría tu bolsillo sorteo a sorteo, abre <strong>Presupuesto simulado</strong>.</p>
       </article>
     </section>
 
@@ -561,6 +585,6 @@
     </p>
   </footer>
 
-  <script type="module" src="/js/app.js?v=20260520-nav-top" defer></script>
+  <script type="module" src="/js/app.js?v=20260521-horizons" defer></script>
 </body>
 </html>

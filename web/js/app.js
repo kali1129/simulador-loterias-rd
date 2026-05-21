@@ -3,8 +3,8 @@ import { ApiClient } from './api-client.js';
 import { ChartsPanel } from './charts.js';
 import { HistoryPanel } from './history.js';
 import { DrawVisualizer } from './draw-visualizer.js';
-import { wireAnalysisPanel } from './analysis.js?v=20260521-force';
-import { wireSimulatorPanel } from './simulator.js?v=20260521-force';
+import { wireAnalysisPanel } from './analysis.js?v=20260521-horizons';
+import { wireSimulatorPanel } from './simulator.js?v=20260521-horizons';
 
 const PRIZE_COPY = {
   10: { text: '¡PREMIO MAYOR! RD$ 25,000,000', cls: 'has-prize win-big' },
