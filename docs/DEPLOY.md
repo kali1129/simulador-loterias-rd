@@ -83,6 +83,29 @@ docker compose up -d --build api
 curl -s http://127.0.0.1:8000/api/strategy/catalog
 ```
 
+## Cron LEIDSA (10:00 RD)
+
+Sincroniza automáticamente los últimos **5 días** de sorteos reales (`POST /api/etl/sync-real`) cada día a las **10:00** hora `America/Santo_Domingo`.
+
+Requisitos: contenedores `postgres` y `api` activos (`docker compose up -d`).
+
+```bash
+cd ~/superkino
+bash scripts/install_leidsa_cron.sh   # una vez: añade crontab
+bash scripts/sync_leidsa_cron.sh      # prueba manual
+tail -20 logs/leidsa-sync.log
+```
+
+Variables opcionales para la prueba manual:
+
+```bash
+SYNC_DAYS=7 API_BASE=http://127.0.0.1:8000 bash scripts/sync_leidsa_cron.sh
+```
+
+Desinstalar: `crontab -e` y borrar la línea que contiene `sync_leidsa_cron.sh`.
+
+El botón **Sync LEIDSA (60 d)** en la UI sigue siendo para sincronización manual o ampliada.
+
 ## Validación 10k en el VPS
 
 ```bash

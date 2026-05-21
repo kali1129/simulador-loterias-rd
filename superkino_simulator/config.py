@@ -93,6 +93,8 @@ SCRAPER_SOURCE_NAME = "loteriasdominicanas.com"
 SCRAPER_REQUEST_DELAY_S = 1.2
 # Archivo loteriasdominicanas.com cubre sorteos desde ~finales 2010 / inicios 2011.
 SCRAPER_INCEPTION_DATE = "2011-01-01"
+# Ventana recomendada para cron diario (scripts/sync_leidsa_cron.sh).
+SCRAPER_DAILY_SYNC_DAYS = 5
 
 
 def apply_runtime_overrides() -> None:
